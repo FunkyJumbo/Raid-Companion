@@ -130,7 +130,7 @@ During the fight, two minimalist displays keep your UI clean:
 - **Personal** — your own play, only what your job has: **GCD uptime**, **gauge overcap** (job gauge lost because it
   was too full when an action filled it), **positionals** (melee jobs, read from the bonus the game gave each hit;
   each positional action with how many landed, green until the first miss), **rotation errors** (wrong combo step, combo
-  restarted, combo timer ran out, and job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80), **DoT uptime**, **overheal** (healers) and **tank swaps** (tanks: who had the
+  restarted, combo timer ran out, and job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Warrior Infuriate over Nascent Chaos; Ninja buffs run out (Higi, Ten Chi Jin, Bunshin, Kassatsu, Shadow Walker, Meisui, Raiju Ready...), Rabbit Medium, Hyoton, a weak ninjutsu under Kassatsu, Aeolian Edge with no Kazematoi; Reaper hits without Death's Design, Soul Reaver or Executioner lost or overwritten, the Gibbet / Gallows not enhanced used or their enhancement run out, Arcane Circle without Immortal Sacrifice, Communio too early or missed; Monk Rumination and Perfect Balance run out, weaponskill of the wrong form, a GCD without damage under Perfect Balance or Riddle of Fire, Formless Fist overwritten, a Nadi opened twice, Celestial Revolution; Dragoon Draconian Fire lost, ready buffs run out, Life of the Dragon without Stardiver, Life Surge on a weak weaponskill or run out; Samurai, Viper, Dancer, Machinist, Bard, Black Mage, Summoner, Red Mage and Pictomancer procs and buffs run out or lost (Meikyo Shisui, the venoms, the Dancer procs, Reassembled, Hawk's Eye, Thunderhead, Verfire Ready, Hyperphantasia...) and their misuses (Meikyo Shisui on a combo starter, Devilment outside Technical Finish, Reassemble on a weak weaponskill, Verthunder with Verfire Ready up, a short spell under Dualcast, a portrait lost...); healer procs run out (Sacred Sight, Divine Grace, Impact Imminent, Zoe, Divining), Rhizomata with full Addersgall, Stellar Detonation too early, a card lost to a new draw; Swiftcast run out (casters and healers); True North with no positional, Second Wind at full HP), **DoT uptime**, **overheal** (healers) and **tank swaps** (tanks: who had the
   boss, and why the swap happened).
 - **Party** — every player's DPS, rDPS, damage %, crit, direct hit, crit direct hit and deaths, sortable by DPS or rDPS. Hover an rDPS
   value to see what the player gave to / received from buffs.
@@ -210,7 +210,7 @@ can compare your damage stats between two pulls. In the settings you choose the 
 - **Pull list** — result (Kill / Wipe), boss HP left (of the phase reached in an ultimate), duration, job, DPS, rDPS, pDPS and rank. Filter by kind of content (one at a
   time, or All: ultimate, savage, extreme, criterion, raids, trials, dungeons, other) and by instance. The list of instances
   follows the same order, the latest released first in each kind; type in it to search a fight, and its filter button
-  chooses the expansions shown. Drag the grip under the list to make it taller
+  chooses the expansions shown. With an ultimate picked, a chip per phase shows the pulls that ended in it. Each filter gives its number of pulls in parentheses. Drag the grip under the list to make it taller
   (double-click to reset). Tick **vs** on another pull to **compare** it with the selected one.
 - **Cards** — your DPS and rDPS, the party DPS, the duration and the boss HP left (or Kill), each with its gap to the
   compared pull when one is ticked. In an ultimate, the duration is the time in the phase reached (also in the pull
@@ -247,7 +247,7 @@ can compare your damage stats between two pulls. In the settings you choose the 
 
 The Progression tab follows your progression on a fight: how far you went, how you performed on a given prog session
 or overall, and how you improve over time. Save a party as a **group** under a name to see only the pulls made with
-your static, and tick the **pulls** that matter to leave the others out.
+your static, and tick the **pulls** that matter to leave the others out. In an ultimate, a chip per phase keeps the pulls that ended in it, as in History.
 
 <details>
 <summary><b>What's in Progression</b></summary>
@@ -333,8 +333,17 @@ dragged by its background, sized to the plan; at the right of its tabs, buttons 
 edit and close; right click for your column, **your position only** (its column and
 the casts where it has something), the check of your mitigations, its background, share and edit), **Edit** opens it in the editor, the **copy** button duplicates it (named "... (1)").
 
+- **New plan** (**+**): pick any ultimate, savage, extreme or criterion fight of the game, pulled or not, with a search,
+  a filter by kind and by expansion. The number of your pulls of a fight shows next to it. Without a pull nor a built-in
+  timeline, its rows are added by hand until you pull it.
 - **Make one from a pull**: in History, **New mitigation plan** next to the timeline of a pull. The casts of the pull
-  are listed on the right (the instant attacks too): click one to add it as a row, at its time.
+  are listed on the right (the instant attacks too): click one to add it as a row, at its time. In an ultimate, a line with
+  the phase's name marks where each phase starts (pulls made since 1.0.12.0).
+- **Before your first pull**: most ultimate, savage, extreme and criterion fights have a built-in timeline, their casts
+  listed the same way, from [cactbot](https://github.com/OverlayPlugin/cactbot) (Apache License 2.0). It is a starting
+  point: some attacks may be missing, and the times are approximate where the pace of the group moves the phases. An
+  attack that can be one of several shows all their names. A pull of yours can be picked instead. A plan made before
+  (with rows already linked) keeps going by your pulls.
 - **Pick the skills**: click a cell to see the skills of its column's role (role actions, then each job: tank skills
   for MT and OT, healer skills for H1 and H2, every DPS skill for the DPS spots, as a ranged may stand in a melee spot),
   and tick as many as needed. Skills are offered as at the fight's level (Sentinel rather than Guardian in a level 80
@@ -428,9 +437,10 @@ GCDs are the big boxes on the track, oGCDs the small ones above; the oGCDs of a 
 A wrong action flashes the expected box in red, a GCD used before its oGCDs marks them missed. Each GCD shows the time
 it was used, and the run ends with the total time, mistakes and missed actions. The pre-pull actions and the tincture
 can each be left out. **Auto close** closes the window 3 s after the opener is done, or a chosen time (40 s by default)
-after its first action. Stretch the window sideways to fit a long opener on fewer rows. **Compact** switches to a small
+after its first action. After a wipe the opener starts over, and **Auto reopen** opens the window again (when it was
+open during the pull), ready for the next pull of a prog. Stretch the window sideways to fit a long opener on fewer rows. **Compact** switches to a small
 pop-up with only the icons, Start / Reset, **Full view**, the size, **Pre-pull**, **Tincture**, the **countdown** (5 to 16 s, /countdown on or off),
-**Auto close**, the background opacity (the border fades with it) and **Close**; right click it for the countdown length and the auto close delay.
+**Auto close**, **Auto reopen**, the background opacity (the border fades with it) and **Close**; right click it for the countdown length and the auto close delay.
 Before the pull, a line tells whether you are ready (out of combat, full MP, the opener's cooldowns and tincture back
 up) or what is still on cooldown. **Start** launches the in-game `/countdown` (option, 5 to 16 s), or a countdown in the window
 when in combat, where the game refuses it.
@@ -489,7 +499,7 @@ macros keep working.
 | **Display** | **Language** (English, French, German or Al Bhed; Auto follows Dalamud's language), compact meter (columns, header, background opacity), the rolling window of the DPS graphs, the **lines of Personal**, **cards shown** in Live and History (GCD uptime card off by default), Limit Break in party DPS, **hide player names** (made-up names in every window, for screenshots) |
 | **DPS in server bar** | Presets (renamable, switchable with `/raidcompanion preset N`), metric, number format (`12345` / `12,345` / `12.3k`), bar elements and their order, separator, **bar preview** (placeholder values for 10 s), auto-hide, colors |
 | **Chat summary** | Pull summary on/off, in dungeons, at the end of each ultimate phase, each party death as it happens (optionally with the overkill), values shown, comparison with your best kill, **preview in chat** |
-| **Appearance** | Theme presets (Midnight, Crimson, Emerald, Aether, Slate, Frost), saved custom themes (renamable), themes shared with a code, background opacity, **glass effect** on any theme (frosted see-through windows with the game blurred behind them, blur strength adjustable, a dark outline around the grey text so it stays readable; Midnight with the glass effect for a new install), **animations** on or off, the theme's ambience and the game's weather, faint moving backgrounds behind some views (a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice (compact too), a grid of hexagons fading from the right side in Settings), the welcome window again, custom colors, preview |
+| **Appearance** | Theme presets (Midnight, Crimson, Emerald, Aether, Slate, Frost), saved custom themes (renamable), themes shared with a code, background opacity, **glass effect** on any theme (frosted see-through windows with the game blurred behind them, blur strength adjustable, a dark outline around the grey text so it stays readable; Midnight with the glass effect for a new install), **animations** on or off, the theme's ambience and the game's weather, faint moving backgrounds behind some views (a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice, a grid of hexagons fading from the right side in Settings), the welcome window again, custom colors, preview |
 | **Pulls history** | Record only in duties, **kinds of content recorded** (ultimates, savage, extremes, criterion, raids, trials, dungeons, other), minimum pull length, history size, tankbuster vulnerabilities ignored |
 | **DPS check** (WIP) | Boss HP, enrage time and minimum party DPS per fight; ultimate phases with each phase's HP, enrage and required DPS; other zones / encounters |
 
@@ -534,8 +544,9 @@ trial** from the game data, most recent first (a search box finds a fight quickl
 a minimum by hand, or add any other zone or encounter under **Other / custom**.
 
 The Stormblood to Dawntrail **extremes and savage raids come filled in**, shown greyed as "built-in" until you enter
-your own values: the boss HP from recent FFLogs logs, the enrage from the wipes that ended together at the enrage after
-release. Some enrages are unknown (too few wipes to the enrage), and a fight with several bosses only counts one of them.
+your own values: the boss HP from recent FFLogs logs, the enrage as measured when it hits (a community spreadsheet; for
+the few fights it has no measure for, the wipes that ended together at the enrage on FFLogs). Some enrages are unknown,
+and a fight with several bosses only counts one of them.
 
 The check then shows up everywhere: the party DPS card and its gap in Live, the pDPS color in the server bar, the
 **Enrage timer** element, and `(check OK)` in the chat summary. Still a work in progress: some values may be missing
@@ -558,7 +569,17 @@ built in, shown greyed until you enter your own). The combined HP of each phase'
 time the phase is reached and shown in the DPS check tab with the required DPS (it can be overridden by hand).
 
 Supported so far: **The Epic of Alexander — P1 (Living Liquid), Limit Cut (transition), P2 (Brute Justice & Cruise
-Chaser) and P3 (Alexander Prime)**. More phases and ultimates will be added one at a time.
+Chaser), P3 (Alexander Prime), Intermission (transition) and P4 (Perfect Alexander)**; **The Unending Coil of Bahamut —
+P1 (Twintania), P2 (Nael deus Darnus), P3 (Bahamut Prime), P4 (Twintania & Nael deus Darnus) and P5 (Golden Bahamut)**,
+with a transition between them; **The Weapon's Refrain — P1 (Garuda), P2 (Ifrit), P3 (Titan), Intermission (Lahabrea)
+and P4 (The Ultima Weapon)**; **Dragonsong's Reprise — P1 (Ser Adelphel & Ser Grinnaux), P2 (King Thordan), P3
+(Nidhogg), P4 (the Eyes), Intermission (Spear of the Fury), P5 (King Thordan II), P6 (Nidhogg & Hraesvelgr) and P7
+(Dragon-king Thordan)**; **The Omega Protocol — P1 (Omega), P2 (Omega-M & Omega-F), P3 (Final Omega), P4 (Blue Screen),
+P5 (Run: Dynamis) and P6 (Alpha Omega)**; **Futures Rewritten — P1 (Fatebreaker), P2 (Usurper of Frost), Intermission
+(Ice Veil, down to 50%), P3 (Oracle of Darkness), P4 (Usurper of Frost & Oracle of Darkness) and P5 (Pandora)**;
+**Dancing Mad — P1 (Kefka, pushed at 15%), P2 (God Kefka), P3 (Chaos & Exdeath), P4 (Kefka, pushed at 20%) and P5
+(Kefka)**. A boss pushed before it dies only counts the HP above its threshold for the check. Most phases have no
+enrage built in yet: enter them, or take them from your last wipe.
 
 <br>
 

@@ -52,6 +52,9 @@ public sealed class PositionalTracker
         [34622] = new(true, [7]),                                        // Swiftskin's Coil
     };
 
+    /// <summary>Whether the action has a positional (rear or flank).</summary>
+    public static bool IsPositional(uint actionId) => Defs.ContainsKey(actionId);
+
     private readonly IObjectTable objectTable;
     private readonly CombatClock combat;
     private readonly IDataManager dataManager;

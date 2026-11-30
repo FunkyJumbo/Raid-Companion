@@ -14,6 +14,9 @@ public enum PullOutcome
     Wipe,
 }
 
+/// <summary>An ultimate phase (1-based) and when it started, in seconds from the pull start.</summary>
+public sealed record PhaseStart(int Number, double AtSeconds);
+
 /// <summary>A finished pull, as stored in the history file.</summary>
 public sealed class PullRecord
 {
@@ -89,6 +92,9 @@ public sealed class PullRecord
 
     /// <summary>Uptime of each ultimate phase reached in this pull.</summary>
     public List<PhaseUptime> PhaseUptimes { get; set; } = [];
+
+    /// <summary>In an ultimate, when each phase reached started; empty elsewhere and for older pulls.</summary>
+    public List<PhaseStart> PhaseStarts { get; set; } = [];
 
     /// <summary>
     /// <see cref="PhaseUptimes"/> without the bogus entries of older versions: for a fraction of a second after the pull

@@ -157,6 +157,10 @@ public sealed class PullTracker : IDisposable
             BossCasts = plugin.FightLog.CastsSince(pull.StartUtc),
             Debuffs = plugin.FightLog.DebuffsSince(pull.StartUtc),
             PhaseUptimes = uptime?.Phases.ToList() ?? [],
+            PhaseStarts = UltimateTracker.FightFor(pull.TerritoryId) is null
+                              ? []
+                              : plugin.Ultimates.PhaseStarts.Where(p => p.StartUtc >= pull.StartUtc)
+                                      .Select(p => new PhaseStart(p.Number, (p.StartUtc - pull.StartUtc).TotalSeconds)).ToList(),
             UptimeAvailableBySecond = uptime?.AvailableBySecond ?? [],
             UptimeActiveBySecond = uptime?.ActiveBySecond ?? [],
             BossHpLeft = UltimateHpLeft(pull.TerritoryId) ?? plugin.Boss.Current?.HpFraction,

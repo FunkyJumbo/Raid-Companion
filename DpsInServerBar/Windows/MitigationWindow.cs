@@ -32,6 +32,8 @@ public sealed class MitigationWindow : Window
     private Guid? sourcePullId;
     private string castFilter = string.Empty;
 
+    private readonly FightPicker fightPicker;
+
     public MitigationWindow(Plugin plugin, MitigationPlanWindow planWindow) : base(Loc.T("Mitigation plans###DpsInServerBarMitigation"))
     {
         Loc.Changed += () => WindowName = Loc.T("Mitigation plans###DpsInServerBarMitigation");
@@ -39,6 +41,7 @@ public sealed class MitigationWindow : Window
         this.planWindow = planWindow;
         planWindow.EditRequested += Edit;
         table = new MitigationTable(plugin);
+        fightPicker = new FightPicker(plugin);
         Size = new Vector2(760, 520);
         SizeCondition = ImGuiCond.FirstUseEver;
         SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(480, 300), MaximumSize = new Vector2(5000, 5000) };
@@ -140,7 +143,10 @@ public sealed class MitigationWindow : Window
 
     private MitigationPlan NewPlan(uint territory, string encounter)
     {
-        var plan = new MitigationPlan { TerritoryId = territory, Encounter = encounter, Name = Loc.F("{0} plan", encounter) };
+        var plan = new MitigationPlan
+        {
+            TerritoryId = territory, Encounter = encounter, Name = Loc.F("{0} plan", encounter), CountsByTimeline = true,
+        };
         Config.MitigationPlans.Add(plan);
         Config.Save();
         return plan;
@@ -152,22 +158,41 @@ public sealed class MitigationWindow : Window
         messageIsError = error;
     }
 
-    // The fights of the History, most recent first: territory, name, and their pulls.
-    private List<(uint Territory, string Encounter, List<PullRecord> Pulls)> Fights() =>
-        plugin.History.Pulls
-              .GroupBy(p => p.TerritoryId)
-              .Select(g => (g.Key, Progression.Encounter(g.OrderByDescending(p => p.StartUtc).First()), g.ToList()))
-              .OrderByDescending(f => f.Item3.Max(p => p.StartUtc))
-              .ToList();
-
-    // The pull whose casts are offered in the editor: the one chosen, else the longest of the fight (it went furthest).
+    // The pull whose casts are offered in the editor: the one chosen; else none in a fight with a built-in timeline (it
+    // is offered instead), else the longest of the fight (it went furthest).
     private PullRecord? SourcePull(MitigationPlan plan)
     {
         var pulls = plugin.History.Pulls.Where(p => p.TerritoryId == plan.TerritoryId && p.BossCasts.Count > 0).ToList();
-        return pulls.FirstOrDefault(p => p.Id == sourcePullId) ?? pulls.OrderByDescending(p => p.DurationSeconds).FirstOrDefault();
+        return pulls.FirstOrDefault(p => p.Id == sourcePullId)
+               ?? (plan.Timeline() is null ? pulls.OrderByDescending(p => p.DurationSeconds).FirstOrDefault() : null);
     }
 
-    private static IEnumerable<string> CastNames(BossCast cast) => [cast.Action, GameNames.Action(cast.ActionId, cast.Action)];
+    private (uint Territory, Dalamud.Game.ClientLanguage Language, List<BossCast> Casts)? timelineCasts;
+
+    // The built-in timeline of a fight as casts (empty when it has none), named in the plugin language.
+    private List<BossCast> TimelineCasts(uint territory)
+    {
+        if (timelineCasts is { } cached && cached.Territory == territory && cached.Language == Loc.GameLanguage)
+            return cached.Casts;
+
+        var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>();
+        var casts = FightTimeline.For(territory)?.AsCasts(id => GameNames.Action(id, string.Empty),
+                        id => sheet.TryGetRow(id, out var row) ? (row.Cast100ms + row.ExtraCastTime100ms) / 10f : 0f)
+                    ?? [];
+        timelineCasts = (territory, Loc.GameLanguage, casts);
+        return casts;
+    }
+
+    // The casts offered in the editor: of the chosen pull, else of the built-in timeline.
+    private IReadOnlyList<BossCast> SourceCasts(MitigationPlan plan, PullRecord? source) =>
+        source is not null ? plan.Count(source.BossCasts) : plan.Timeline() is null ? [] : TimelineCasts(plan.TerritoryId);
+
+    // A timeline cast that can be one of several attacks carries all their names.
+    private static string CastName(BossCast cast) =>
+        cast.Action.Contains(" / ") ? cast.Action : GameNames.Action(cast.ActionId, cast.Action);
+
+    private static IEnumerable<string> CastNames(BossCast cast) =>
+        [.. cast.Action.Split(" / "), GameNames.Action(cast.ActionId, cast.Action)];
 
     // ---- The list
 
@@ -177,14 +202,17 @@ public sealed class MitigationWindow : Window
         Theme.InputTextWithHint("##plansearch", Loc.T("Search a fight or a plan"), ref search, 64);
 
         ImGui.SameLine();
-        if (Theme.IconButton("newplan", FontAwesomeIcon.Plus, Loc.T("New plan, for a fight of the History")))
+        if (Theme.IconButton("newplan", FontAwesomeIcon.Plus, Loc.T("New plan, for an ultimate, savage, extreme or criterion fight")))
             ImGui.OpenPopup("##newplan");
-        DrawFightPopup("##newplan", Loc.T("New plan for:"), (territory, encounter, pulls) =>
+        fightPicker.Draw("##newplan", Loc.T("New plan for:"), (territory, encounter, pulls) =>
         {
             var created = NewPlan(territory, encounter);
-            sourcePullId = pulls.OrderByDescending(p => p.DurationSeconds).First().Id;
+            sourcePullId = FightTimeline.For(territory) is null ? pulls.OrderByDescending(p => p.DurationSeconds).FirstOrDefault()?.Id : null;
             Edit(created);
-            Say(Loc.T("New plan: add the casts of the pull on the right, then click a cell to pick the skills of its role."), false);
+            var known = FightTimeline.For(territory) is not null || pulls.Any(p => p.BossCasts.Count > 0);
+            Say(known ? Loc.T("New plan: add the casts of the pull on the right, then click a cell to pick the skills of its role.")
+                      : Loc.T("New plan: no cast known for this fight yet. Add rows by hand, or pull it once and its casts are offered on the right."),
+                false);
         });
 
         ImGui.SameLine();
@@ -204,7 +232,7 @@ public sealed class MitigationWindow : Window
             }
         }
 
-        DrawFightPopup("##importplan", Loc.T("Import the copied plan for:"), Import);
+        fightPicker.Draw("##importplan", Loc.T("Import the copied plan for:"), Import);
     }
 
     // A copy of a plan, right after it, named "Name (1)", "(2)"... (the first number free).
@@ -312,26 +340,6 @@ public sealed class MitigationWindow : Window
             Theme.Hint(Loc.T("No plan for this search."));
     }
 
-    private void DrawFightPopup(string id, string title, Action<uint, string, List<PullRecord>> picked)
-    {
-        using var popup = ImRaii.Popup(id);
-        if (!popup)
-            return;
-
-        ImGui.TextColored(Theme.TextMuted, title);
-        var fights = Fights();
-        if (fights.Count == 0)
-            ImGui.TextDisabled(Loc.T("No pull in the History yet."));
-        foreach (var (territory, encounter, pulls) in fights.Take(40))
-        {
-            if (ImGui.Selectable($"{plugin.ContentCategories.DisplayName(territory, encounter) ?? encounter}##{territory}"))
-            {
-                picked(territory, encounter, pulls);
-                ImGui.CloseCurrentPopup();
-            }
-        }
-    }
-
     private void Import(uint territory, string encounter, List<PullRecord> pulls)
     {
         var plan = MitigationPlans.FromSheet(ImGui.GetClipboardText() ?? string.Empty, out var error, PlanActions.Id);
@@ -344,8 +352,11 @@ public sealed class MitigationWindow : Window
         plan.TerritoryId = territory;
         plan.Encounter = encounter;
         plan.Name = Loc.F("{0} plan", encounter);
-        var source = pulls.Where(p => p.BossCasts.Count > 0).OrderByDescending(p => p.DurationSeconds).FirstOrDefault();
-        var linked = source is null ? 0 : MitigationPlans.LinkByName(plan, source.BossCasts, CastNames);
+        plan.CountsByTimeline = true;
+        var source = plan.Timeline() is null
+                         ? pulls.Where(p => p.BossCasts.Count > 0).OrderByDescending(p => p.DurationSeconds).FirstOrDefault()
+                         : null;
+        var linked = MitigationPlans.LinkByName(plan, SourceCasts(plan, source), CastNames);
         sourcePullId = source?.Id;
         Config.MitigationPlans.Add(plan);
         Config.Save();
@@ -385,7 +396,7 @@ public sealed class MitigationWindow : Window
         DrawComposition(plan);
 
         var source = SourcePull(plan);
-        var casts = source is null ? [] : MitigationPlans.Numbered(source.BossCasts);
+        var casts = MitigationPlans.Numbered(SourceCasts(plan, source));
 
         var sideWidth = SideWidth;
         using (var rows = ImRaii.Child("##planrows", new Vector2(-sideWidth - ImGui.GetStyle().ItemSpacing.X, -1)))
@@ -791,7 +802,7 @@ public sealed class MitigationWindow : Window
             {
                 MitigationPlans.Link(row, cast, occurrence);
                 if (row.Name.Length == 0)
-                    row.Name = GameNames.Action(cast.ActionId, cast.Action);
+                    row.Name = CastName(cast);
                 Config.Save();
                 ImGui.CloseCurrentPopup();
             }
@@ -800,16 +811,23 @@ public sealed class MitigationWindow : Window
 
     private void DrawCastList(MitigationPlan plan, PullRecord? source, List<(BossCast Cast, int Occurrence)> casts)
     {
-        ImGui.TextColored(Theme.Gold, Loc.T("Casts of the pull"));
-        Theme.HelpMarker(Loc.T("Click a cast to add it as a row, at its time. The pull is the longest of the fight unless you pick another."));
+        var timeline = plan.Timeline();
+        ImGui.TextColored(Theme.Gold, source is null && timeline is not null ? Loc.T("Casts of the timeline") : Loc.T("Casts of the pull"));
+        Theme.HelpMarker(timeline is null
+                             ? Loc.T("Click a cast to add it as a row, at its time. The pull is the longest of the fight unless you pick another.")
+                             : Loc.T("Click a cast to add it as a row, at its time. The built-in timeline is the script of the fight (from cactbot), there before your first pull; a pull of yours can be picked instead."));
 
         var pulls = plugin.History.Pulls.Where(p => p.TerritoryId == plan.TerritoryId && p.BossCasts.Count > 0)
                           .OrderByDescending(p => p.StartUtc).ToList();
         ImGui.SetNextItemWidth(-1);
-        using (var combo = ImRaii.Combo("##sourcepull", source is null ? Loc.T("No pull with casts") : PullLabel(source)))
+        var label = source is not null ? PullLabel(source) : timeline is not null ? Loc.T("Built-in timeline") : Loc.T("No pull with casts");
+        using (var combo = ImRaii.Combo("##sourcepull", label))
         {
             if (combo)
             {
+                if (timeline is not null && ImGui.Selectable(Loc.T("Built-in timeline"), source is null))
+                    sourcePullId = null;
+
                 foreach (var p in pulls)
                 {
                     if (ImGui.Selectable($"{PullLabel(p)}##{p.Id}", p.Id == source?.Id))
@@ -818,7 +836,7 @@ public sealed class MitigationWindow : Window
             }
         }
 
-        if (source is null)
+        if (source is null && timeline is null)
         {
             Theme.Hint(Loc.T("No pull of this fight with its casts in the History."));
             return;
@@ -826,7 +844,7 @@ public sealed class MitigationWindow : Window
 
         if (ImGui.Button(Loc.T("Link the rows by name")))
         {
-            var linked = MitigationPlans.LinkByName(plan, source.BossCasts, CastNames);
+            var linked = MitigationPlans.LinkByName(plan, SourceCasts(plan, source), CastNames);
             Config.Save();
             Say(Loc.F("{0} rows linked by their name.", linked), false);
         }
@@ -837,8 +855,17 @@ public sealed class MitigationWindow : Window
         ImGui.SetNextItemWidth(-1);
         Theme.InputTextWithHint("##castfilter", Loc.T("Search a cast"), ref castFilter, 64);
 
+        // In an ultimate, a line with the phase's name where each phase starts.
+        var phases = source?.PhaseStarts.OrderBy(p => p.AtSeconds).ToList() ?? [];
+        var nextPhase = 0;
         foreach (var (cast, occurrence) in Filtered(casts))
         {
+            var reached = -1;
+            while (nextPhase < phases.Count && phases[nextPhase].AtSeconds <= cast.AtSeconds + 0.5)
+                reached = nextPhase++;
+            if (reached >= 0)
+                DrawPhaseLine(Ultimates.UltimateDefinitions.Label(plan.TerritoryId, phases[reached].Number));
+
             // Each attack once in the plan.
             var inPlan = plan.Rows.Any(r => r.ActionId == cast.ActionId && r.Occurrence == occurrence);
             if (ImGui.Selectable($"{CastLabel(cast, occurrence)}##{cast.ActionId}-{occurrence}", false,
@@ -846,8 +873,22 @@ public sealed class MitigationWindow : Window
                 AddRow(plan, cast, occurrence);
 
             if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-                Theme.Tooltip(inPlan ? Loc.T("Already in the plan.") : Loc.F("{0}, cast by {1}", GameNames.Action(cast.ActionId, cast.Action), cast.Caster));
+                Theme.Tooltip(inPlan ? Loc.T("Already in the plan.") : Loc.F("{0}, cast by {1}", CastName(cast), cast.Caster));
         }
+    }
+
+    // A phase's name in gold, followed by a line to the right edge.
+    private static void DrawPhaseLine(string label)
+    {
+        ImGui.Dummy(new Vector2(0, Theme.Px(2)));
+        var pos = ImGui.GetCursorScreenPos();
+        var text = label.ToUpperInvariant();
+        ImGui.TextColored(Theme.GoldBright, text);
+        var y = pos.Y + ImGui.GetTextLineHeight() / 2;
+        var left = pos.X + ImGui.CalcTextSize(text).X + Theme.Px(8);
+        var right = pos.X + ImGui.GetContentRegionAvail().X;
+        if (right > left)
+            ImGui.GetWindowDrawList().AddLine(new Vector2(left, y), new Vector2(right, y), Theme.U32(Theme.Gold, 0.6f), Theme.Px(1.5f));
     }
 
     // A row for this cast, placed by its time among the rows that have one (after the pre-pull).
@@ -858,7 +899,7 @@ public sealed class MitigationWindow : Window
             index = plan.Rows.Count;
         var row = new MitigationRow
         {
-            Name = GameNames.Action(cast.ActionId, cast.Action),
+            Name = CastName(cast),
             Phase = index > 0 ? plan.Rows[index - 1].Phase : string.Empty,
             Tab = editTab,
         };
@@ -870,10 +911,10 @@ public sealed class MitigationWindow : Window
     private IEnumerable<(BossCast Cast, int Occurrence)> Filtered(List<(BossCast Cast, int Occurrence)> casts) =>
         castFilter.Length == 0
             ? casts
-            : casts.Where(c => GameNames.Action(c.Cast.ActionId, c.Cast.Action).Contains(castFilter, StringComparison.OrdinalIgnoreCase));
+            : casts.Where(c => CastName(c.Cast).Contains(castFilter, StringComparison.OrdinalIgnoreCase));
 
     private static string CastLabel(BossCast cast, int occurrence) =>
-        $"{NumberFormat.Duration(TimeSpan.FromSeconds(cast.AtSeconds))}  {GameNames.Action(cast.ActionId, cast.Action)}" +
+        $"{NumberFormat.Duration(TimeSpan.FromSeconds(cast.AtSeconds))}  {CastName(cast)}" +
         (occurrence > 1 ? $" #{occurrence}" : string.Empty) + (cast.CastSeconds > 0 ? string.Empty : "  " + Loc.T("(instant)"));
 
     private static string PullLabel(PullRecord pull) =>

@@ -18,7 +18,8 @@ public sealed record GaugeWaste(string Resource, int Max, double Wasted, int Cou
 /// Measures the job gauge you lose by overcapping. Gauges filled by actions: the gain of each action is learned
 /// from what it gave while the gauge had room (the most frequent gain), then an action used with the gauge too
 /// full for that gain counts the overflow as wasted. Gauges filled over time (lilies, Addersgall, Polyglot): the
-/// time spent full, in units of their refill time. Game thread only.
+/// time spent full, in units of their refill time. Monk chakra (opened by critical weaponskills): a weaponskill that
+/// crit (or any under Meditative Brotherhood) with the chakra full and none opening. Game thread only.
 /// </summary>
 public sealed class GaugeTracker
 {
@@ -76,9 +77,58 @@ public sealed class GaugeTracker
         var now = DateTime.UtcNow;
         foreach (var state in states.Values)
         {
-            if (state.Def.RegenSeconds is null && state.Last is { } value)
+            if (state.Def.RegenSeconds is null && !state.Def.OnCrit && state.Last is { } value)
                 state.Pending.Add(new PendingAction(actionId, now, value));
         }
+    }
+
+    // Monk: Six-sided Star's crits open no chakra.
+    private const uint SixSidedStar = 16476;
+    private const ushort Brotherhood = 1185, MeditativeBrotherhood = 1182;
+    private const int EnhancedBrotherhoodLevel = 88;
+
+    /// <summary>One of your actions damaged an enemy (from the action effect hook): whether it crit.</summary>
+    public void OnHit(uint actionId, bool crit)
+    {
+        if (!combat.InCombat || objectTable.LocalPlayer is not { } player)
+            return;
+
+        foreach (var state in states.Values)
+        {
+            if (!state.Def.OnCrit || state.Last is not { } value || actionId == SixSidedStar || !IsWeaponskill(actionId))
+                continue;
+
+            var brotherhood = false;
+            var meditative = false;
+            foreach (var status in player.StatusList)
+            {
+                brotherhood |= status.StatusId == Brotherhood && status.SourceId == player.EntityId;
+                meditative |= status.StatusId == MeditativeBrotherhood && status.SourceId == player.EntityId;
+            }
+
+            if (!crit && !(meditative && player.Level >= EnhancedBrotherhoodLevel))
+                continue;
+
+            // The gauge may show the chakra this hit opened a moment before the hit: judged on the value before.
+            var now = DateTime.UtcNow;
+            var before = now - state.ChangedUtc < AttributionWindow ? state.Before : value;
+            var max = brotherhood ? 10 : state.Def.Max;
+            if (before >= max)
+                state.Pending.Add(new PendingAction(actionId, now, before));
+        }
+    }
+
+    private readonly Dictionary<uint, bool> weaponskills = new();
+
+    private bool IsWeaponskill(uint actionId)
+    {
+        if (!weaponskills.TryGetValue(actionId, out var ws))
+        {
+            ws = dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var row) && row.ActionCategory.RowId == 3;
+            weaponskills[actionId] = ws;
+        }
+
+        return ws;
     }
 
     private uint currentJobId;
@@ -124,8 +174,16 @@ public sealed class GaugeTracker
 
             if (state.Def.RegenSeconds is { } regen)
                 TrackTimeAtCap(state, value, regen, dt, player.IsDead);
+            else if (state.Def.OnCrit)
+                TrackCrits(state, value, now);
             else
                 TrackActions(state, value, now);
+
+            if (state.Last is { } last && last != value)
+            {
+                state.Before = last;
+                state.ChangedUtc = now;
+            }
 
             state.Last = value;
         }
@@ -186,6 +244,26 @@ public sealed class GaugeTracker
         }
     }
 
+    // Crits at full chakra: lost unless the gauge still rose just after (the hit was judged too early).
+    private void TrackCrits(ResourceState state, int value, DateTime now)
+    {
+        if (state.Last is { } last && value > last)
+            state.Pending.Clear();
+
+        for (var i = state.Pending.Count - 1; i >= 0; i--)
+        {
+            var pending = state.Pending[i];
+            if (now - pending.TimeUtc <= AttributionWindow)
+                continue;
+
+            state.Pending.RemoveAt(i);
+            state.Wasted += 1;
+            state.Count++;
+            state.ByAction[pending.ActionId] = state.ByAction.GetValueOrDefault(pending.ActionId) + 1;
+            revision++;
+        }
+    }
+
     private void Reset(string newJob)
     {
         job = newJob;
@@ -206,12 +284,20 @@ public sealed class GaugeTracker
     /// <summary>The gauges worth watching for a job. Gauges filled by crits or by chance are left out.</summary>
     private static IEnumerable<ResourceDef> Definitions(string job) => job switch
     {
+        "MNK" => [new(Loc.T("Chakra"), 5, g => g.Get<MNKGauge>().Chakra, OnCrit: true),
+                  new(Loc.T("Opo-opo's Fury"), 1, g => g.Get<MNKGauge>().OpoOpoFury),
+                  new(Loc.T("Raptor's Fury"), 1, g => g.Get<MNKGauge>().RaptorFury),
+                  new(Loc.T("Coeurl's Fury"), 2, g => g.Get<MNKGauge>().CoeurlFury)],
+        "PGL" => [new(Loc.T("Chakra"), 5, g => g.Get<MNKGauge>().Chakra, OnCrit: true)],
         "DRK" => [new(Loc.T("Blood"), 100, g => g.Get<DRKGauge>().Blood)],
         "WAR" => [new(Loc.T("Beast Gauge"), 100, g => g.Get<WARGauge>().BeastGauge)],
         "GNB" => [new(Loc.T("Cartridges"), 3, g => g.Get<GNBGauge>().Ammo)],
         "DRG" => [new(Loc.T("Firstminds' Focus"), 2, g => g.Get<DRGGauge>().FirstmindsFocusCount)],
-        "NIN" => [new(Loc.T("Ninki"), 100, g => g.Get<NINGauge>().Ninki), new(Loc.T("Kazematoi"), 5, g => g.Get<NINGauge>().Kazematoi)],
+        "NIN" => [new(Loc.T("Ninki"), 100, g => g.Get<NINGauge>().Ninki), new(Loc.T("Kazematoi"), 5, g => g.Get<NINGauge>().Kazematoi),
+                  new(UI.GameNames.Status(RaijuReady, "Raiju Ready"), 3, _ => StatusStacks(RaijuReady))],
         "SAM" => [new(Loc.T("Kenki"), 100, g => g.Get<SAMGauge>().Kenki), new(Loc.T("Meditation"), 3, g => g.Get<SAMGauge>().MeditationStacks)],
+        "DNC" => [new(Loc.T("Esprit"), 100, g => g.Get<DNCGauge>().Esprit)],
+        "SMN" => [new(Loc.T("Aetherflow"), 2, g => g.Get<SMNGauge>().AetherflowStacks)],
         "RPR" => [new(Loc.T("Soul"), 100, g => g.Get<RPRGauge>().Soul), new(Loc.T("Shroud"), 100, g => g.Get<RPRGauge>().Shroud)],
         "VPR" => [new(Loc.T("Rattling Coils"), 3, g => g.Get<VPRGauge>().RattlingCoilStacks), new(Loc.T("Serpent Offerings"), 100, g => g.Get<VPRGauge>().SerpentOffering)],
         "MCH" => [new(Loc.T("Heat"), 100, g => g.Get<MCHGauge>().Heat), new(Loc.T("Battery"), 100, g => g.Get<MCHGauge>().Battery)],
@@ -224,12 +310,30 @@ public sealed class GaugeTracker
         _ => [],
     };
 
-    private sealed record ResourceDef(string Name, int Max, Func<IJobGauges, int> Read, double? RegenSeconds = null);
+    private const uint RaijuReady = 2690;
+
+    // Stacks of one of your statuses (0 when it is not on you): stacks kept as a status rather than on the gauge.
+    private static int StatusStacks(uint statusId)
+    {
+        if (Plugin.ObjectTable.LocalPlayer is not { } player)
+            return 0;
+        foreach (var status in player.StatusList)
+        {
+            if (status.StatusId == statusId)
+                return Math.Max(1, (int)status.Param);
+        }
+
+        return 0;
+    }
+
+    private sealed record ResourceDef(string Name, int Max, Func<IJobGauges, int> Read, double? RegenSeconds = null, bool OnCrit = false);
 
     private sealed class ResourceState(ResourceDef def)
     {
         public ResourceDef Def { get; } = def;
         public int? Last { get; set; }
+        public int Before { get; set; }
+        public DateTime ChangedUtc { get; set; }
         public bool WasFull { get; set; }
         public double Wasted { get; set; }
         public int Count { get; set; }

@@ -3,6 +3,16 @@
 <!-- One "## <version>" section per release. The Release workflow publishes the section of the tagged
      version as the GitHub release notes; the same notes go into pluginmaster.json (shown in Dalamud). -->
 
+## 1.0.12.0
+
+- Rotation errors for every job (with rules from xivanalysis); Raiju Ready, Chakra, Fury, Esprit and Aetherflow overcap.
+- Ultimates: phases for every ultimate (UCoB, UwU, TEA up to P4, DSR, TOP, FRU, Dancing Mad).
+- History, Progression: with an ultimate picked, a filter by the phase reached.
+- Opener practice: it starts over after a wipe.
+- Mitigation plans: built-in timelines (from cactbot) for most ultimate, savage, extreme and criterion fights, a fight
+  picker with filters, and the casts of an ultimate split by phase.
+- DPS check: more built-in enrage times, most of the others corrected by a few seconds.
+
 ## 1.0.11.0
 
 - A welcome window presenting the plugin, and animations across the windows (they can be turned off in Settings > Appearance).

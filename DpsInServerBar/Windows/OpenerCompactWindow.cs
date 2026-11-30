@@ -71,8 +71,6 @@ public sealed class OpenerCompactWindow : Window
     {
         shot.Step();
         Theme.BlurBehind(plugin.Configuration.OpenerOpacity > 0.05f);
-        if (plugin.Configuration.OpenerOpacity > 0.05f)
-            Backdrop.Draw(Backdrop.Kind.Hive); // not on a window made see-through
         ImGui.SetWindowFontScale(Scale);
         DrawMenu();
         full.DrawCompact();

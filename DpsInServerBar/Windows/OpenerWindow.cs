@@ -262,6 +262,16 @@ public sealed class OpenerWindow : Window
             Theme.Tooltip(Loc.F("Closes the window by itself once the opener is done, or {0} s after its first action.",config.OpenerAutoCloseSeconds)
                              + Loc.T("\nRight click the window to change the delay."));
 
+        ImGui.SameLine();
+        if (Theme.Chip(Loc.T("Auto reopen"), config.OpenerAutoReopen, transparent))
+        {
+            config.OpenerAutoReopen = !config.OpenerAutoReopen;
+            config.Save();
+        }
+
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(Loc.T("Opens the window again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
+
         // Background opacity: a small pop-up with a slider.
         ImGui.SameLine();
         if (Theme.Chip(Loc.F("Background {0:0}%", config.OpenerOpacity * 100), false, transparent))
@@ -489,6 +499,17 @@ public sealed class OpenerWindow : Window
             if (ImGui.IsItemDeactivatedAfterEdit())
                 config.Save();
         }
+
+        ImGui.SameLine(0, Theme.Px(14));
+        var autoReopen = config.OpenerAutoReopen;
+        if (Theme.Checkbox(Loc.T("Auto reopen"), ref autoReopen))
+        {
+            config.OpenerAutoReopen = autoReopen;
+            config.Save();
+        }
+
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(Loc.T("Opens the window again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
     }
 
     /// <summary>

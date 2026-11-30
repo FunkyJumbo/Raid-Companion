@@ -4,7 +4,6 @@ using System.Linq;
 using System.Numerics;
 using Dalamud.Bindings.ImGui;
 using Dalamud.Interface;
-using Dalamud.Interface.Utility;
 using Dalamud.Interface.Utility.Raii;
 using Dalamud.Interface.Windowing;
 using DpsInServerBar.Combat;
@@ -64,36 +63,16 @@ public sealed class ConfigWindow : Window
     }
     private IDisposable? themeScope;
 
-    // Height the window needs to show the whole page, from the last frame (pixels); null for a page that fills the window.
+    // Height the window needs to show the whole page, from the last frame (pixels), for the screenshot; null for a page
+    // that fills the window.
     private float? fitHeight;
-
-    // Height of each page when it was last shown, to give it back when coming back.
-    private readonly Dictionary<int, float> pageHeights = new();
-    private int lastPage;
-    private Vector2 windowSize;
-    private float? restoreHeight;
 
     public override void PreDraw()
     {
         themeScope = Theme.Push(WindowName);
 
-        // Back to a page: the height it had when it was left.
-        if (restoreHeight is { } restore)
-        {
-            Size = new Vector2(windowSize.X, restore) / ImGuiHelpers.GlobalScale;
-            SizeCondition = ImGuiCond.Always;
-            restoreHeight = null;
-            fitHeight = null; // the limit of the page left does not apply
-        }
-        else if (SizeCondition == ImGuiCond.Always)
-        {
-            Size = null;
-            SizeCondition = ImGuiCond.FirstUseEver;
-        }
-
-        // No taller than the page: no empty space at the bottom.
-        var maxHeight = fitHeight is { } fit ? Math.Max(420, fit / ImGuiHelpers.GlobalScale) : float.MaxValue;
-        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(680, 420), MaximumSize = new Vector2(float.MaxValue, maxHeight) };
+        // One size for every page, chosen by the player: a page shorter than the window leaves room at the bottom.
+        SizeConstraints = new WindowSizeConstraints { MinimumSize = new Vector2(680, 420), MaximumSize = new Vector2(float.MaxValue, float.MaxValue) };
         shot.PreDraw();
     }
 
@@ -110,7 +89,6 @@ public sealed class ConfigWindow : Window
         Ambience.Draw();
         Backdrop.Draw(Backdrop.Kind.EdgeGrid);
         var sidebarWidth = Theme.Px(170);
-        windowSize = ImGui.GetWindowSize();
         var contentTop = ImGui.GetCursorPosY();
         var navHeight = 0f;
         using (var nav = ImRaii.Child("##nav", new Vector2(sidebarWidth, -1)))
@@ -189,19 +167,9 @@ public sealed class ConfigWindow : Window
         // The DPS check page lists its fights in a box filling the window: no limit there.
         fitHeight = section.Draw == (System.Action)DrawDpsCheckTab
                         ? null
-                        // Rounded up, with a pixel more: at the window's largest, the page must not be a hair too short
-                        // (it would show a scrollbar for nothing).
+                        // Rounded up, with a pixel more: the page must not be a hair too short (a scrollbar for nothing).
                         : MathF.Ceiling(contentTop + Math.Max(navHeight, ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y)
                                         + ImGui.GetStyle().WindowPadding.Y) + 2;
-
-        // Another page now: remember this one's height, and give the new one its own.
-        if (selectedSection != lastPage)
-        {
-            pageHeights[lastPage] = windowSize.Y;
-            if (pageHeights.TryGetValue(selectedSection, out var savedHeight))
-                restoreHeight = savedHeight;
-            lastPage = selectedSection;
-        }
     }
 
     private void DrawServerBarTab()
@@ -623,7 +591,7 @@ public sealed class ConfigWindow : Window
             }
         }
 
-        Help(Loc.T("A faint moving background behind some views: a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice (compact too), a grid of hexagons fading from the right side in Settings."));
+        Help(Loc.T("A faint moving background behind some views: a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice, a grid of hexagons fading from the right side in Settings."));
 
         if (c.GlassEffect)
         {
@@ -1319,7 +1287,8 @@ public sealed class ConfigWindow : Window
         ImGui.TableNextColumn();
         ImGui.TextUnformatted(phase.Name);
         if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.F("Tracked: {0}",string.Join(", ", phase.TrackedBosses)));
+            Theme.Tooltip(Loc.F("Tracked: {0}",string.Join(", ", phase.TrackedBosses))
+                          + (phase.EndAtHp is { } end ? Environment.NewLine + Loc.F("Pushed at {0}% HP: only the HP above it count for the check.",$"{end * 100:0}") : string.Empty));
 
         ImGui.TableNextColumn();
         DrawPhaseHp(phase);
@@ -1335,7 +1304,7 @@ public sealed class ConfigWindow : Window
         }
 
         ImGui.TableNextColumn();
-        var phaseHp = c.PhaseCheckHp(phase.Key, 0);
+        var phaseHp = c.PhaseCheckHp(phase, 0);
         if (phaseHp > 0 && enrage > 0)
             ImGui.TextUnformatted(NumberFormat.Format(phaseHp / enrage, NumberStyle.Grouped));
         else

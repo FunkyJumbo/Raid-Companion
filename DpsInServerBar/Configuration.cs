@@ -290,6 +290,11 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Expansions left out of the list of fights in History and Progression (expansion ids).</summary>
     public HashSet<uint> HiddenExpansions { get; set; } = [];
 
+    /// <summary>Kinds of content shown when picking the fight of a new mitigation plan, and the expansions left out.</summary>
+    public ContentCategory PlanFightKinds { get; set; } = ContentCategory.Progression;
+
+    public HashSet<uint> PlanHiddenExpansions { get; set; } = [];
+
     /// <summary>History timeline: the skills of your column of the mitigation plan not used in time.</summary>
     public bool TimelinePlanMisses { get; set; } = true;
 
@@ -346,6 +351,9 @@ public sealed class Configuration : IPluginConfiguration
 
     /// <summary>Opener practice: close the window once the opener is done, or this long after its first action.</summary>
     public bool OpenerAutoClose { get; set; }
+
+    /// <summary>Opener practice: open the window again after a wipe, if it was open during the pull.</summary>
+    public bool OpenerAutoReopen { get; set; }
 
     /// <summary>Opener practice: seconds after the first action before the window closes by itself.</summary>
     public int OpenerAutoCloseSeconds { get; set; } = 40;
@@ -542,10 +550,10 @@ public sealed class Configuration : IPluginConfiguration
     public Dictionary<string, double> UltimatePhaseHp { get; set; } = new();
 
     /// <summary>HP used for a phase's DPS check: entered by hand, else the larger of the live and detected HP.</summary>
-    public double PhaseCheckHp(string phaseKey, double liveHp) =>
-        UltimatePhaseHp.GetValueOrDefault(phaseKey) is > 0 and var manual
-            ? manual
-            : Math.Max(liveHp, UltimatePhaseHpDetected.GetValueOrDefault(phaseKey));
+    public double PhaseCheckHp(Ultimates.UltimatePhase phase, double liveHp) =>
+        phase.CheckShare * (UltimatePhaseHp.GetValueOrDefault(phase.Key) is > 0 and var manual
+                                ? manual
+                                : Math.Max(liveHp, UltimatePhaseHpDetected.GetValueOrDefault(phase.Key)));
 
     // Pre-v3 display toggles, only read once to build BarLayout.
     public bool? ShowJob { get; set; }

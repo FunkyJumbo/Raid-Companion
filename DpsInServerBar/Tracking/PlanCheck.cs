@@ -76,7 +76,7 @@ public sealed class PlanCheck
         if (job.Length == 0)
             job = plugin.Tracker.Latest?.You?.Job ?? string.Empty;
         var offered = job.Length > 0 && MitigationCatalog.RoleOfJob(job) != PlanRole.Any ? PlanActions.Offered(plan.RoleOf(column).Role, job) : null;
-        return MitigationPlans.Checks(plan, column, plugin.FightLog.CastsSince(startUtc), mine, PlanActions.Family, until,
+        return MitigationPlans.Checks(plan, column, plan.Count(plugin.FightLog.CastsSince(startUtc)), mine, PlanActions.Family, until,
                                       id => GameNames.Action(id, $"#{id}"), offered is null ? null : offered.Contains);
     }
 }

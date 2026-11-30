@@ -121,7 +121,7 @@ public class BuffExpiryTests
     public void OtherJobsFollowNothing()
     {
         var tracker = new BuffExpiry();
-        tracker.SetJob(24); // White Mage
+        tracker.SetJob(8); // Carpenter
         Assert.False(tracker.Active);
     }
 }

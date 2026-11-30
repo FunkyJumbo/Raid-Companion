@@ -25,6 +25,9 @@ public sealed partial class MainWindow : Window
 
     private int selectedTab;
     private string historyFilter = string.Empty;
+    // In History, with an ultimate picked: the phase reached to show (0 for all), and the fight it was picked for.
+    private int historyPhase;
+    private string historyPhaseFight = string.Empty;
     private Guid? selectedId;
     private Guid? compareId;
     // The Progression tab: the History's filters, then the progression of the chosen encounter.
@@ -76,6 +79,8 @@ public sealed partial class MainWindow : Window
         // Another encounter picked in the filter: show them all, so the pull shows in the list.
         if (historyFilter.Length > 0 && !Progression.Encounter(pull).Equals(historyFilter, StringComparison.OrdinalIgnoreCase))
             historyFilter = string.Empty;
+        if (historyPhase > 0 && Progression.Phase(pull) != historyPhase)
+            historyPhase = 0;
     }
 
     /// <summary>

@@ -20,8 +20,9 @@ namespace DpsInServerBar.Windows;
 /// <summary>The History tab: filters, the pull list.</summary>
 public sealed partial class MainWindow
 {
-    private (int Revision, ContentCategory Categories, string Filter) historyListKey;
+    private (int Revision, ContentCategory Categories, string Filter, int Phase) historyListKey;
     private List<PullRecord>? historyInCategories;
+    private List<PullRecord>? historyOfFight;
     private List<PullRecord>? historyVisible;
 
     private void DrawHistory()
@@ -38,15 +39,23 @@ public sealed partial class MainWindow
         }
 
         var categories = ShowProgression ? plugin.Configuration.ProgressionCategories & ContentCategory.Progression : plugin.Configuration.HistoryCategories;
+        // The phase picked belongs to the ultimate it was picked in.
+        if (!historyPhaseFight.Equals(historyFilter, StringComparison.OrdinalIgnoreCase))
+        {
+            historyPhase = 0;
+            historyPhaseFight = historyFilter;
+        }
+
         // The filtered lists only change with the history or the filters: not built again on every frame.
-        var listKey = (plugin.History.Revision, categories, historyFilter);
-        if (listKey != historyListKey || historyInCategories is null || historyVisible is null)
+        var listKey = (plugin.History.Revision, categories, historyFilter, historyPhase);
+        if (listKey != historyListKey || historyInCategories is null || historyOfFight is null || historyVisible is null)
         {
             historyListKey = listKey;
             historyInCategories = pulls.Where(p => (plugin.ContentCategories.Of(p.TerritoryId) & categories) != 0).ToList();
-            historyVisible = historyInCategories
+            historyOfFight = historyInCategories
                 .Where(p => historyFilter.Length == 0 || Progression.Encounter(p).Equals(historyFilter, StringComparison.OrdinalIgnoreCase))
                 .ToList();
+            historyVisible = historyOfFight.Where(p => historyPhase == 0 || Progression.Phase(p) == historyPhase).ToList();
         }
 
         var inCategories = historyInCategories;
@@ -56,6 +65,7 @@ public sealed partial class MainWindow
         DrawCategoryFilter(pulls);
         ImGui.Dummy(new Vector2(0, Theme.Px(2)));
         DrawHistoryFilter(inCategories);
+        DrawPhaseFilter(historyOfFight);
         ImGui.Dummy(new Vector2(0, Theme.Px(3)));
 
         if (ShowProgression)
@@ -139,7 +149,7 @@ public sealed partial class MainWindow
         foreach (var (category, label) in ContentCategories.Labels.Where(l => (offered & l.Category) != 0))
         {
             // Wrap to the next line when the chip would not fit.
-            var text = $"{label} {counts.GetValueOrDefault(category)}";
+            var text = $"{label} ({counts.GetValueOrDefault(category)})";
             var width = ImGui.CalcTextSize(text).X + Theme.Px(20);
             if (!first)
             {
@@ -155,8 +165,44 @@ public sealed partial class MainWindow
         }
 
         ImGui.SameLine(0, Theme.Px(4));
-        if (Theme.Chip(Loc.T("All"), all))
+        if (Theme.Chip($"{Loc.T("All")} ({pulls.Count(p => (plugin.ContentCategories.Of(p.TerritoryId) & offered) != 0)})##kinds", all))
             Set(offered);
+    }
+
+    /// <summary>
+    /// With an ultimate picked, one chip per phase reached, with the number of pulls that ended in it: one phase at a
+    /// time, or All.
+    /// </summary>
+    private void DrawPhaseFilter(IReadOnlyList<PullRecord> pulls)
+    {
+        if (historyFilter.Length == 0 || pulls.Count == 0 || !Progression.IsUltimate(pulls[0].TerritoryId))
+            return;
+
+        var territory = pulls[0].TerritoryId;
+        var counts = pulls.GroupBy(Progression.Phase).ToDictionary(g => g.Key, g => g.Count());
+        var phases = Math.Max(counts.Keys.Max(), UltimateTracker.FightFor(territory)?.Phases.Count ?? 0);
+
+        ImGui.Dummy(new Vector2(0, Theme.Px(2)));
+        var first = true;
+        for (var n = 1; n <= phases; n++)
+        {
+            var text = $"{UltimateDefinitions.Label(territory, n)} ({counts.GetValueOrDefault(n)})";
+            var width = ImGui.CalcTextSize(text).X + Theme.Px(20);
+            if (!first)
+            {
+                ImGui.SameLine(0, Theme.Px(4));
+                if (ImGui.GetContentRegionAvail().X < width)
+                    ImGui.NewLine();
+            }
+
+            first = false;
+            if (Theme.Chip($"{text}##phase{n}", historyPhase == n))
+                historyPhase = n;
+        }
+
+        ImGui.SameLine(0, Theme.Px(4));
+        if (Theme.Chip($"{Loc.T("All")} ({pulls.Count})##phases", historyPhase == 0))
+            historyPhase = 0;
     }
 
     /// <summary>A button by the search of the fights: the expansions to show in the list, to tick.</summary>
@@ -223,6 +269,9 @@ public sealed partial class MainWindow
         var territoryOf = pulls.Where(p => Progression.Encounter(p).Length > 0)
                                .GroupBy(Progression.Encounter, StringComparer.OrdinalIgnoreCase)
                                .ToDictionary(g => g.Key, g => g.First().TerritoryId, StringComparer.OrdinalIgnoreCase);
+        var pullCounts = pulls.Where(p => Progression.Encounter(p).Length > 0)
+                              .GroupBy(Progression.Encounter, StringComparer.OrdinalIgnoreCase)
+                              .ToDictionary(g => g.Key, g => g.Count(), StringComparer.OrdinalIgnoreCase);
         var titles = zoneOf.Keys
                            .Select(t => (Title: t, Territory: territoryOf[t], Category: plugin.ContentCategories.Of(territoryOf[t]),
                                          Release: plugin.ContentCategories.ReleaseOf(territoryOf[t])))
@@ -252,7 +301,7 @@ public sealed partial class MainWindow
                 DrawExpansionFilter(pulls);
 
                 encounterFlow.Begin(encounterSearch);
-                if (encounterSearch.Length == 0 && ImGui.Selectable(Loc.T("All"), historyFilter.Length == 0))
+                if (encounterSearch.Length == 0 && ImGui.Selectable($"{Loc.T("All")} ({pulls.Count})", historyFilter.Length == 0))
                     historyFilter = string.Empty;
                 var category = ContentCategory.None;
                 foreach (var (title, _, kind, _) in titles)
@@ -270,8 +319,9 @@ public sealed partial class MainWindow
                         ImGui.TextColored(Theme.Gold, header);
                     }
 
-                    encounterFlow.Row($"  {Label(title)}");
-                    if (ImGui.Selectable($"  {Label(title)}##{title}", title.Equals(historyFilter, StringComparison.OrdinalIgnoreCase)))
+                    var entry = $"  {Label(title)} ({pullCounts.GetValueOrDefault(title)})";
+                    encounterFlow.Row(entry);
+                    if (ImGui.Selectable($"{entry}##{title}", title.Equals(historyFilter, StringComparison.OrdinalIgnoreCase)))
                         historyFilter = title;
                 }
 

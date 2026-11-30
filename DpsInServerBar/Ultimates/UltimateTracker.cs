@@ -82,11 +82,16 @@ public sealed class UltimateTracker
     private int phaseIndex;
     private DateTime? phaseStartUtc;
     private DateTime lastAliveUtc;
+    private readonly List<(int Number, DateTime StartUtc)> phaseStarts = [];
     // Per boss of the phase (index in its TrackedBosses), the object followed: the first one seen targetable, and its
     // max HP. Invisible copies of a boss (never targetable) are common in ultimates, and fresh copies can show up later
     // (full HP, e.g. for the enrage): they neither count for the HP nor keep the phase alive. Another copy is only
     // followed once the first one is gone.
     private readonly Dictionary<int, (ulong Object, uint MaxHp)> followed = new();
+    // Bosses followed in this phase or the one before that have stayed targetable since: they cannot start the next
+    // phase. The same boss can be in two phases in a row (Omega, Kefka): only once it has left (untargetable or
+    // despawned) does it count as the next phase's boss when it comes back.
+    private readonly HashSet<ulong> stillUp = [];
 
     public UltimateTracker(Configuration config, IObjectTable objectTable, ICondition condition, IClientState clientState,
                            IDataManager dataManager)
@@ -120,6 +125,9 @@ public sealed class UltimateTracker
     /// <summary>Phase time of the last clear of each phase.</summary>
     public Dictionary<string, TimeSpan> LastClears { get; } = new();
 
+    /// <summary>When each phase (1-based) of the current or last pull started.</summary>
+    public IReadOnlyList<(int Number, DateTime StartUtc)> PhaseStarts => phaseStarts;
+
     /// <summary>Raised when a phase ends, cleared or not (for the phase chat summary).</summary>
     public event Action<PhaseResult>? PhaseEnded;
 
@@ -143,6 +151,8 @@ public sealed class UltimateTracker
         {
             phaseIndex = 0;
             ResetPhase();
+            phaseStarts.Clear();
+            stillUp.Clear();
         }
         else if (!inCombat && wasInCombat && phaseStartUtc is { } start && phaseIndex < fight.Phases.Count)
         {
@@ -175,12 +185,11 @@ public sealed class UltimateTracker
 
         var phase = fight.Phases[phaseIndex];
         var npcs = objectTable.OfType<IBattleNpc>().ToList();
+        var targetable = npcs.Where(n => n.IsTargetable).Select(n => n.GameObjectId).ToHashSet();
+        stillUp.IntersectWith(targetable);
 
         if (phaseStartUtc is null && HasStarted(phase, npcs))
-        {
-            phaseStartUtc = now;
-            lastAliveUtc = now;
-        }
+            StartPhase(now);
 
         // One object per boss of this phase (see followed).
         var groups = nameIdsByPhase[phase.Key];
@@ -193,6 +202,8 @@ public sealed class UltimateTracker
             if (followed.TryGetValue(group, out var known) && known.Object != b.GameObjectId && present.Contains(known.Object))
                 continue;
             followed[group] = (b.GameObjectId, Math.Max(known.Object == b.GameObjectId ? known.MaxHp : 0, b.MaxHp));
+            if (known.Object != b.GameObjectId)
+                stillUp.Add(b.GameObjectId);
         }
 
         var followedObjects = followed.Values.Select(f => f.Object).ToHashSet();
@@ -205,20 +216,24 @@ public sealed class UltimateTracker
                 lastAliveUtc = now;
 
             // Any phase ends when the next boss phase starts (transitions in between are skipped); a boss phase
-            // also ends when its bosses are dead (or gone for good), which leads into the following transition.
+            // also ends when its bosses are dead (or gone for good), or pushed at their HP threshold, which leads into
+            // the following transition (see stillUp for a boss in two phases in a row).
             var nextBoss = NextBossPhase(fight, phaseIndex);
             var nextStarted = nextBoss is { } nb && HasStarted(fight.Phases[nb], npcs);
             var bossesGone = !phase.IsTransition && alive.Count == 0 && (bosses.Count > 0 || now - lastAliveUtc > GoneDelay);
-            if (nextStarted || bossesGone)
+            var followedMaxHp = followed.Values.Sum(f => (double)f.MaxHp);
+            var pushed = phase.EndAtHp is { } share && bosses.Count > 0 && followedMaxHp > 0
+                         && alive.Sum(b => (double)b.CurrentHp) <= share * followedMaxHp;
+            if (nextStarted || bossesGone || pushed)
             {
                 if (!phase.IsTransition)
                 {
-                    LastClears[phase.Key] = (nextStarted ? now : lastAliveUtc) - phaseStart;
+                    LastClears[phase.Key] = (nextStarted || pushed ? now : lastAliveUtc) - phaseStart;
                     var maxHpAtEnd = followed.Values.Sum(f => (double)f.MaxHp);
                     PhaseEnded?.Invoke(new PhaseResult(
                         fight, phase, phaseIndex + 1, LastClears[phase.Key], maxHpAtEnd, 0,
                         config.PhaseEnrage(phase),
-                        true, config.PhaseCheckHp(phase.Key, maxHpAtEnd)));
+                        true, config.PhaseCheckHp(phase, maxHpAtEnd)));
                 }
 
                 phaseIndex = nextStarted ? nextBoss!.Value : phaseIndex + 1;
@@ -226,10 +241,7 @@ public sealed class UltimateTracker
 
                 // The new phase starts now if its bosses are already up, or if it is a transition.
                 if (nextStarted || (phaseIndex < fight.Phases.Count && fight.Phases[phaseIndex].IsTransition))
-                {
-                    phaseStartUtc = now;
-                    lastAliveUtc = now;
-                }
+                    StartPhase(now);
 
                 return;
             }
@@ -251,7 +263,7 @@ public sealed class UltimateTracker
 
         Current = new PhaseView(
             fight, phase, phaseIndex + 1, phaseStartUtc is not null,
-            phaseStartUtc is { } s ? now - s : TimeSpan.Zero, currentHp, maxHp, enrage, true, config.PhaseCheckHp(phase.Key, maxHp));
+            phaseStartUtc is { } s ? now - s : TimeSpan.Zero, currentHp, maxHp, enrage, true, config.PhaseCheckHp(phase, maxHp));
     }
 
     /// <summary>Index of the first boss phase after the given one (transitions skipped), or null.</summary>
@@ -272,7 +284,8 @@ public sealed class UltimateTracker
         if (phase.IsTransition)
             return false; // a transition starts when the previous phase ends
 
-        bool Up(HashSet<uint> ids) => npcs.Any(n => ids.Contains(n.NameId) && n.IsTargetable && !n.IsDead && n.CurrentHp > 0);
+        bool Up(HashSet<uint> ids) => npcs.Any(n => ids.Contains(n.NameId) && n.IsTargetable && !n.IsDead && n.CurrentHp > 0
+                                                    && !stillUp.Contains(n.GameObjectId));
 
         var bosses = nameIdsByPhase[phase.Key];
         return phase.StartWhenAllTargetable ? bosses.All(Up) : bosses.Any(Up);
@@ -284,6 +297,13 @@ public sealed class UltimateTracker
         if (Plugin.PartyList.Length > 0)
             return Plugin.PartyList.All(m => m.CurrentHP == 0);
         return Plugin.ObjectTable.LocalPlayer is { } me && (me.IsDead || me.CurrentHp == 0);
+    }
+
+    private void StartPhase(DateTime now)
+    {
+        phaseStartUtc = now;
+        lastAliveUtc = now;
+        phaseStarts.Add((phaseIndex + 1, now));
     }
 
     private void ResetPhase()

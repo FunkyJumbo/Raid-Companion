@@ -24,6 +24,8 @@ public sealed class KeepUpBuff
         [21] = new(2677, 50, 2, [45, 16462]),                  // Warrior: Surging Tempest (Storm's Eye, Mythril Tempest)
         // Dark Knight: Darkside (Edge / Flood of Shadow / Darkness). Read from the job gauge, not the statuses; 751 for its name.
         [32] = new(751, 30, 1, [16470, 16469, 16467, 16466]),
+        // Reaper: Death's Design on the target (Shadow of Death, Whorl of Death), judged on each hit on your target.
+        [ReaperRules.JobId] = new(ReaperRules.DeathsDesign, 10, 1, [ReaperRules.ShadowOfDeath, ReaperRules.WhorlOfDeath]),
     };
 
     private KeptBuff? buff;

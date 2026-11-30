@@ -22,7 +22,7 @@ public sealed partial class MainWindow
 {
     // The pulls of the encounter, their groups and the figures drawn from them: built again only when the history,
     // the filters, the saved groups, the language or the made-up names change (not on every frame).
-    private (IReadOnlyList<PullRecord>? Pulls, string Filter, int SavedGroups, string Language, bool Anonymous) progressionKey;
+    private (IReadOnlyList<PullRecord>? Pulls, string Filter, int Phase, int SavedGroups, string Language, bool Anonymous) progressionKey;
     private int savedGroupsVersion;
     private Guid progressionTraceId;
     private int progressionTraceFrame = -10;
@@ -49,11 +49,14 @@ public sealed partial class MainWindow
             return;
         }
 
-        var key = (pulls, historyFilter, savedGroupsVersion, Loc.Code, Names.Anonymize);
+        var key = (pulls, historyFilter, historyPhase, savedGroupsVersion, Loc.Code, Names.Anonymize);
         if (key != progressionKey)
         {
             progressionKey = key!;
             progressionFight = Progression.PullsOf(pulls, historyFilter);
+            // In an ultimate, the pulls that ended in the phase picked (see DrawPhaseFilter).
+            if (historyPhase > 0)
+                progressionFight = progressionFight.Where(p => Progression.Phase(p) == historyPhase).ToList();
             progressionGroups = Progression.Groups(progressionFight, plugin.Configuration.SavedGroups);
             progressionStats = null;
         }

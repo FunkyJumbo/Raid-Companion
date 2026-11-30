@@ -145,6 +145,9 @@ public sealed unsafe class NativeCombatTracker : IDisposable
     /// <summary>One of your own actions damaged an enemy: action id, potency bonus in percent (combo, positional), target.</summary>
     public event Action<uint, byte, uint>? LocalDamage;
 
+    /// <summary>One of your own actions damaged an enemy: action id, whether it crit on any target (Monk chakra).</summary>
+    public event Action<uint, bool>? LocalHit;
+
     public string StatusText => HookError is not null
         ? Loc.F("unavailable ({0})", HookError)
         : IsEnabled ? Loc.T("listening") : Loc.T("disabled");
@@ -302,7 +305,29 @@ public sealed unsafe class NativeCombatTracker : IDisposable
     private void RaiseLocalDamage(
         ActionEffectHandler.Header* header, ActionEffectHandler.TargetEffects* effects, GameObjectId* targetEntityIds)
     {
-        if (LocalDamage is null || header->NumTargets == 0)
+        if (header->NumTargets == 0)
+            return;
+
+        if (LocalHit is not null)
+        {
+            var hit = false;
+            var crit = false;
+            for (var t = 0; t < header->NumTargets; t++)
+            {
+                foreach (ref readonly var effect in effects[t].Effects)
+                {
+                    if (!IsDamage(effect.Type))
+                        continue;
+                    hit = true;
+                    crit |= (effect.Param0 & 0x20) != 0;
+                }
+            }
+
+            if (hit)
+                LocalHit(header->ActionId, crit);
+        }
+
+        if (LocalDamage is null)
             return;
 
         foreach (ref readonly var effect in effects[0].Effects)

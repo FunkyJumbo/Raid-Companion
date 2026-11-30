@@ -424,7 +424,7 @@ public sealed class MitigationTable
         if (DateTime.UtcNow < nextRefresh)
             return;
         nextRefresh = DateTime.UtcNow.AddSeconds(0.4);
-        progress = MitigationPlans.Progress(plan, plugin.FightLog.CastsSince(pull.StartUtc));
+        progress = MitigationPlans.Progress(plan, plan.Count(plugin.FightLog.CastsSince(pull.StartUtc)));
     }
 
     // ---- Cells

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project Sdk="Dalamud.NET.Sdk/15.0.0">
   <PropertyGroup>
-    <Version>1.0.11.0</Version>
+    <Version>1.0.12.0</Version>
     <PackageProjectUrl>https://github.com/FunkyJumbo/Raid-Companion</PackageProjectUrl>
     <PackageLicenseExpression>AGPL-3.0-or-later</PackageLicenseExpression>
     <IsPackable>false</IsPackable>
@@ -9,6 +9,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="Localization/*.json" LogicalName="DpsInServerBar.Localization.%(Filename).json" />
+    <EmbeddedResource Include="Timelines/*.json" LogicalName="DpsInServerBar.Timelines.%(Filename).json" />
   </ItemGroup>
 
   <!-- Dev plugins load their icon from images/icon.png next to the dll. -->

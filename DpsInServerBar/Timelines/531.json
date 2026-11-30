@@ -1,0 +1,24 @@
+{
+  "source": "cactbot (https://github.com/OverlayPlugin/cactbot), Apache License 2.0; converted",
+  "territory": 531,
+  "boss": "Quickthinx Allthoughts",
+  "aliases": {},
+  "casts": [
+    {"at": 68.0, "label": "Zoomdoom", "ids": [5566], "source": "Quickthinx Allthoughts"},
+    {"at": 189.0, "label": "Uplander Doom", "ids": [5616], "source": "Quickthinx Allthoughts"},
+    {"at": 199.0, "label": "Kill Heart", "ids": [5612], "source": "Shanoa", "starts": true},
+    {"at": 224.0, "label": "Flamethrower", "ids": [7418], "source": "Quickthinx Allthoughts"},
+    {"at": 229.0, "label": "Kill Heart", "ids": [5612], "source": "Shanoa", "starts": true},
+    {"at": 270.0, "label": "Zoomdoom", "ids": [5566], "source": "Quickthinx Allthoughts"},
+    {"at": 310.0, "label": "Sizzlebeam", "ids": [5614], "source": "Quickthinx Allthoughts"},
+    {"at": 342.0, "label": "Zoomdoom", "ids": [5566], "source": "Quickthinx Allthoughts"},
+    {"at": 407.0, "label": "Sizzlebeam", "ids": [5614], "source": "Quickthinx Allthoughts"},
+    {"at": 473.0, "label": "Flamethrower", "ids": [7418], "source": "Quickthinx Allthoughts"},
+    {"at": 552.0, "label": "Flamethrower", "ids": [7418], "source": "Quickthinx Allthoughts"},
+    {"at": 557.0, "label": "Kill Heart", "ids": [5612], "source": "Shanoa", "starts": true},
+    {"at": 587.0, "label": "Kill Heart", "ids": [5612], "source": "Shanoa", "starts": true},
+    {"at": 625.0, "label": "Bombs x2", "ids": [5614], "source": "Quickthinx Allthoughts"},
+    {"at": 631.0, "label": "Zoomdoom", "ids": [5566], "source": "Quickthinx Allthoughts"},
+    {"at": 702.0, "label": "Zoomdoom", "ids": [5566], "source": "Quickthinx Allthoughts"}
+  ]
+}

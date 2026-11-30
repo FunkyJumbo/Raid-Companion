@@ -99,6 +99,7 @@ public sealed class Plugin : IDalamudPlugin
         };
         PlanCheck = new PlanCheck(this);
         native.LocalDamage += Combos.OnDamage;
+        native.LocalHit += Gauges.OnHit;
         native.EnemyHit += FightLog.OnEnemyHit;
         Positionals = new PositionalTracker(ObjectTable, combat, DataManager, Log);
         native.LocalDamage += Positionals.OnHit;
@@ -150,6 +151,7 @@ public sealed class Plugin : IDalamudPlugin
         PluginInterface.LanguageChanged += OnLanguageChanged;
         ClientState.TerritoryChanged += OnTerritoryChanged;
         Framework.Update += OnFrameworkUpdate;
+        DutyState.DutyWiped += OnDutyWiped;
 
         Tracker.Start();
     }
@@ -188,6 +190,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         UI.RaidScene.Unload();
         Framework.Update -= OnFrameworkUpdate;
+        DutyState.DutyWiped -= OnDutyWiped;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
         PluginInterface.UiBuilder.Draw -= UI.Toasts.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
@@ -280,6 +283,21 @@ public sealed class Plugin : IDalamudPlugin
         Configuration.Save();
         openerCompactWindow.IsOpen = compact;
         openerWindow.IsOpen = !compact;
+    }
+
+    // The opener practice was open at some point of the pull in progress (for Auto reopen).
+    private bool openerOpenInPull;
+
+    /// <summary>
+    /// After a wipe the opener practice starts over (also if it stayed open), and with Auto reopen (option) it comes
+    /// back for the next pull.
+    /// </summary>
+    private void OnDutyWiped(Dalamud.Game.DutyState.IDutyStateEventArgs args)
+    {
+        openerWindow.ResetRun();
+        if (Configuration.OpenerAutoReopen && openerOpenInPull && !OpenerOpen)
+            OpenOpener();
+        openerOpenInPull = false;
     }
 
     /// <summary>Your actions are only watched while one of the opener practice views is open, or the editor records.</summary>
@@ -392,6 +410,8 @@ public sealed class Plugin : IDalamudPlugin
     private void OnFrameworkUpdate(IFramework framework)
     {
         combat.Update();
+        if (OpenerOpen && Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat])
+            openerOpenInPull = true;
         if (combat.Ended)
             Actions.OnCombatEnded();
         Tracker.Tick();

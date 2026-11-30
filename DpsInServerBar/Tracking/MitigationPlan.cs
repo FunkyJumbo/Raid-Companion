@@ -26,6 +26,22 @@ public sealed class MitigationPlan
 
     public string Encounter { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Whether the casts of the plan are counted as the built-in timeline of its fight counts them. Null (a plan made
+    /// before the timelines): decided once from its rows, those already linked keeping the count of the pulls.
+    /// </summary>
+    public bool? CountsByTimeline { get; set; }
+
+    /// <summary>The built-in timeline the plan goes by, null when it has none or counts as the pulls do.</summary>
+    public FightTimeline? Timeline()
+    {
+        CountsByTimeline ??= !Rows.Any(r => r.ActionId != 0);
+        return CountsByTimeline.Value ? FightTimeline.For(TerritoryId) : null;
+    }
+
+    /// <summary>Casts of a pull as the plan counts them.</summary>
+    public IReadOnlyList<BossCast> Count(IReadOnlyList<BossCast> casts) => Timeline()?.Normalize(casts) ?? casts;
+
     /// <summary>Who does what: roles or jobs ("MT", "Scholar"...).</summary>
     /// <remarks>Replaced when read from the settings, not added to: it starts with the default columns.</remarks>
     [Newtonsoft.Json.JsonProperty(ObjectCreationHandling = Newtonsoft.Json.ObjectCreationHandling.Replace)]
