@@ -498,32 +498,13 @@ wrong for now.
 
 ### Ultimates
 
-In an ultimate the fight never stops between phases and several bosses are often up at once, so each supported phase
-is tracked on its own:
+In an ultimate the fight never stops between phases and several bosses are often up at once, so each phase is tracked
+on its own: its own timer, its own bosses and its own enrage. The DPS check, GCD uptime, History and Progression all
+follow the phases, and a chat summary is printed at the end of each one. The bosses' HP is read in game the first time
+a phase is reached; its enrage is entered once, or taken from your last wipe in one click.
 
-- its timer starts when its boss becomes targetable, and it ends when its bosses die (the transition then starts) or
-  as soon as the next boss phase starts;
-- only its own bosses count for the DPS check (adds are ignored), with the **Ultimate phase boss DPS** server bar element
-  against the DPS needed for the phase's enrage;
-- the Enrage timer, GCD uptime, History (duration, boss HP left) and Progression (wipes per phase) follow the phases;
-- a chat summary is printed at the end of each phase.
-
-Enter each phase's enrage time once, or take it from your last wipe in one click (some phases come with their enrage
-built in, shown greyed until you enter your own). The combined HP of each phase's bosses is read in game the first
-time the phase is reached and shown in the DPS check tab with the required DPS (it can be overridden by hand).
-
-Supported so far: **The Epic of Alexander — P1 (Living Liquid), Limit Cut (transition), P2 (Brute Justice & Cruise
-Chaser), P3 (Alexander Prime) and P4 (Perfect Alexander)**; **The Unending Coil of Bahamut —
-P1 (Twintania), P2 (Nael deus Darnus), P3 (Bahamut Prime), P4 (Twintania & Nael deus Darnus) and P5 (Golden Bahamut)**,
-with a transition between them; **The Weapon's Refrain — P1 (Garuda), P2 (Ifrit), P3 (Titan), Intermission (Lahabrea)
-and P4 (The Ultima Weapon)**; **Dragonsong's Reprise — P1 (Ser Adelphel & Ser Grinnaux), P2 (King Thordan), P3
-(Nidhogg), P4 (the Eyes), Intermission (Spear of the Fury), P5 (King Thordan II), P6 (Nidhogg & Hraesvelgr) and P7
-(Dragon-king Thordan)**; **The Omega Protocol — P1 (Omega), P2 (Omega-M & Omega-F), P3 (Final Omega), P4 (Blue Screen),
-P5 (Run: Dynamis) and P6 (Alpha Omega)**; **Futures Rewritten — P1 (Fatebreaker), P2 (Usurper of Frost), Intermission
-(Ice Veil, down to 50%), P3 (Oracle of Darkness), P4 (Usurper of Frost & Oracle of Darkness) and P5 (Pandora)**;
-**Dancing Mad — P1 (Kefka, pushed at 15%), P2 (God Kefka), P3 (Chaos & Exdeath), P4 (Kefka, pushed at 20%) and P5
-(Kefka)**. A boss pushed before it dies only counts the HP above its threshold for the check. Most phases have no
-enrage built in yet: enter them, or take them from your last wipe.
+Supported so far: **The Unending Coil of Bahamut**, **The Weapon's Refrain**, **The Epic of Alexander**,
+**Dragonsong's Reprise**, **The Omega Protocol**, **Futures Rewritten** and **Dancing Mad**.
 
 <br>
 
