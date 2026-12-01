@@ -370,6 +370,31 @@ in a compact pop-up to keep on screen during the fight.
 - **Your mitigations** — choose your column, and **Personal** (Live and History) shows each of your skills used in time
   for its cast or missed; the misses can also be shown on the History timeline.
 
+<details>
+<summary><b>Screenshots</b></summary>
+
+<p align="center">
+  <img src="docs/images/mitigation-list.webp" width="820" alt="The list of mitigation plans, grouped by fight, each with Show, Edit, copy and delete, and a tag on the plan that checks your mitigations"><br>
+  <sub>Your plans, by fight: <b>Show</b>, <b>Edit</b>, copy the share code or delete. The tag marks the plan that checks your mitigations.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/mitigation-editor.webp" width="820" alt="The mitigation plan editor for The Epic of Alexander: your column and Check my mitigations at the top, the name, composition and phase tabs, the rows with their note, cast and linked timeline cast, the skills of each position, and the casts of a pull on the right"><br>
+  <sub>The editor: rows linked to the casts of a pull (listed on the right), the skills of each position, pre-pull rows, separators and phase tabs.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/mitigation-popup.webp" width="820" alt="The pop-up of the TEA plan with every position: the P1 casts with their time, the cast in progress lit, and the Limit Cut separator"><br>
+  <sub>The pop-up during a pull, with every position: your column is highlighted and the current cast lit.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/mitigation-popup-mine.png" width="390" alt="The pop-up of the TEA plan showing only the MT column"><br>
+  <sub>The same pop-up showing only your column, to keep it small on screen.</sub>
+</p>
+
+</details>
+
 <br>
 
 ## Chat summary
