@@ -346,51 +346,24 @@ you play.
 ## Mitigation plans
 
 Who uses which mitigation on each cast of a fight, as raid groups keep it in a spreadsheet: one row per cast, one
-column per role (MT, OT, H1, H2, M1, M2, R1, R2, or jobs), the skills of each cell shown by their icon (up to three
-side by side, centered). Open it with **Mitigation plans** in Live: the list of the plans of every fight, by name, with a
-search (a fight searched shows all its plans). **Show** opens a plan in a compact pop-up, like the compact meter (read only, no title bar,
-dragged by its background, sized to the plan; at the right of its tabs, buttons for your position only or the whole group,
-edit and close; right click for your column, **your position only** (its column and
-the casts where it has something), the check of your mitigations, its background, share and edit), **Edit** opens it in the editor, the **copy** button duplicates it (named "... (1)").
+column per position, the skills shown by their icon. Open them with **Mitigation plans** in Live; **Show** opens a plan
+in a compact pop-up to keep on screen during the fight.
 
-- **New plan** (**+**): pick any ultimate, savage, extreme or criterion fight of the game, pulled or not, with a search,
-  a filter by kind and by expansion. The number of your pulls of a fight shows next to it. Without a pull nor a built-in
-  timeline, its rows are added by hand until you pull it.
-- **Make one from a pull**: in History, **New mitigation plan** next to the timeline of a pull. The casts of the pull
-  are listed on the right (the instant attacks too): click one to add it as a row, at its time. In an ultimate, a line with
-  the phase's name marks where each phase starts (pulls made since 1.0.12.0).
-- **Before your first pull**: most ultimate, savage, extreme and criterion fights have a built-in timeline, their casts
-  listed the same way, from [cactbot](https://github.com/OverlayPlugin/cactbot) (Apache License 2.0). It is a starting
-  point: some attacks may be missing, and the times are approximate where the pace of the group moves the phases. An
-  attack that can be one of several shows all their names. A pull of yours can be picked instead. A plan made before
-  (with rows already linked) keeps going by your pulls.
-- **Pick the skills**: click a cell to see the skills of its column's role (role actions, then each job: tank skills
-  for MT and OT, healer skills for H1 and H2, every DPS skill for the DPS spots, as a ranged may stand in a melee spot),
-  and tick as many as needed. Skills are offered as at the fight's level (Sentinel rather than Guardian in a level 80
-  fight; the ones not learned yet are left out). A cell can also hold a note, shown on hover of the "?" next to its skills.
-- **Jobs of your group**: click the name of a column to choose the job played there: its icon shows next to the name,
-  and the cells of the column show and offer its skills only (the others stay in the plan, for other groups); your mitigations are checked on them only, or on the skills of the job you play when no job is chosen. This choice stays with you: a shared plan carries no job, each
-  group picks its own.
-- **Pre-pull**: **Add a pre-pull row** gives a row for the skills used before the pull, with when they are used (8 s
-  before the pull...), set left of the cells. One row per time: an imported pre-pull ("Kera -8s", "Benison -5s") is
-  split by time.
-- **Import one from a spreadsheet**: select the cells of the plan (the header row naming the roles, the casts and what
-  each role uses), copy them, then click the paste button and pick the fight. The skills named in the cells become
-  icons, short names included (Soil, Kera, CU, TBN...); what is not a skill stays as a note. Lines like
-  `P1: Living Liquid` start a part of the fight; a line of text alone is kept as a note of the cast above it. Rows named
-  like a cast of the fight are linked to it right away.
-- **Share**: one player makes the plan and copies its code (share button); the others copy the code and click the
-  paste button.
-- **Edit**: the pen opens the editor: name, **composition** (the positions of the group by role, any roles: two tanks and six DPS, three healers...; click one to change its role or name), **tabs** (one per phase...; right click a tab to rename or remove it), **separators** (a line across the plan, with a word if you like), the note and cast of each row, the part titles (the gold lines, renamed or removed), rows moved or removed (each attack of the pull once), and the **timeline cast** of
-  each row (which cast, and which use of it in the pull).
-- **During a pull** of the plan's fight, the plan follows the casts as the enemies start them: the cast in progress is
-  lit in green, the next one in gold, and the table scrolls to it. Only the rows linked to a cast of the timeline can be
-  followed.
-- **Your mitigations**: choose **My column** (your role in the plan) and tick **Check my mitigations** (one plan per
-  fight). In that fight, **Personal** (Live, then the pull in History) shows each skill of your column not used in
-  time: between 15 s before its cast landed and 1 s after; in the pre-pull, around its time. The History timeline can show them too
-  (**Plan misses**, one icon per skill missed, at the time its cast landed).
-- Plans are kept per fight (several per fight), in the plugin's settings.
+<p align="center">
+  <img src="docs/images/mitigation-plan.webp" width="820" alt="A mitigation plan for The Epic of Alexander shown in its pop-up: the casts of P1 with their time, and the mitigation icons of each position from MT to R2"><br>
+  <sub>A TEA plan in its pop-up: each cast with the mitigation of every position.</sub>
+</p>
+
+- **Make a plan** — for any ultimate, savage, extreme or criterion fight: from one of your pulls (its casts listed, click
+  to add them), from a built-in timeline before your first pull (from [cactbot](https://github.com/OverlayPlugin/cactbot),
+  Apache License 2.0), or by hand.
+- **Import and share** — paste a plan copied from a spreadsheet (skill names become icons, short names included), or
+  share it with a code.
+- **Edit** — pick the skills of each cell (as at the fight's level), a note per cell, the job of each column, pre-pull
+  rows, tabs per phase, separators and the group's composition.
+- **During a pull** — the plan follows the fight: the cast in progress is lit in green, the next one in gold.
+- **Your mitigations** — choose your column and the plugin checks them: each skill not used in time shows in
+  Personal (Live and History) and on the History timeline.
 
 <br>
 
