@@ -487,19 +487,14 @@ during combat.
 
 ### DPS checks
 
-Is the party's damage enough to clear? The **DPS check** settings tab lists every **ultimate, savage raid and extreme
-trial** from the game data, most recent first (a search box finds a fight quickly). For each fight, enter the **boss HP**
-(one click reads it from the game) and the **enrage time**: the minimum party DPS is `HP / enrage`. You can also enter
-a minimum by hand, or add any other zone or encounter under **Other / custom**.
+Is the party's damage enough to clear? The check is not a raw DPS figure: it follows what happens in the fight. Only
+the relevant targets count (an add that pops is left out unless damaging it adds to the boss's), downtime is taken into
+account, and fights that need it get rules made to measure.
 
-The Stormblood to Dawntrail **extremes and savage raids come filled in**, shown greyed as "built-in" until you enter
-your own values: the boss HP from recent FFLogs logs, the enrage as measured when it hits (a community spreadsheet; for
-the few fights it has no measure for, the wipes that ended together at the enrage on FFLogs). Some enrages are unknown,
-and a fight with several bosses only counts one of them.
-
-The check then shows up everywhere: the party DPS card and its gap in Live, the pDPS color in the server bar, the
-**Enrage timer** element, and `(check OK)` in the chat summary. Still a work in progress: some values may be missing
-or wrong for now.
+Each fight's **boss HP** and **enrage time** are set in the **DPS check** settings tab; most extremes and savage raids
+come filled in. The check then shows up everywhere: the party DPS card in Live, the pDPS color in the server bar, the
+**Enrage timer** element and `(check OK)` in the chat summary. Still a work in progress: some values may be missing or
+wrong for now.
 
 ### Ultimates
 
