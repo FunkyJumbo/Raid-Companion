@@ -195,8 +195,7 @@ what changed. It is where you understand a wipe, follow your progress on a job a
   <sub>A pull opened in History: personal section, party, deaths, mitigation, failed mechanics, timeline and casts &amp; debuffs.</sub>
 </p>
 
-<details>
-<summary><b>What's in History</b></summary>
+**What's in History:**
 
 - **Pull list** — each pull with its result, the boss HP left, duration, job, DPS, rDPS and rank. Filter by kind of
   content, instance (searchable) and, in an ultimate, phase reached. Tick **vs** on a pull to **compare** it with the
@@ -210,15 +209,14 @@ what changed. It is where you understand a wipe, follow your progress on a job a
     target. Under it, an **Additional report** of what was left unused at the end (gauge, charges, procs, cooldowns
     ready).
   - **DPS lost** to Damage Down and to Weakness / Brink of Death (*experimental*).
+- **Deaths** — every death of the party with its cause, and what led to it: the damage taken in the last 10 seconds,
+  the mitigation up on the player and their vulnerabilities when they died.
 - **Mitigation** — every mitigation and defensive buff each party member used, and when.
 - **Timeline** — the pull on one line per kind of event (deaths, tank swaps, failed mechanics, each player's
   mitigation), with zoom, the phases of an ultimate marked, and a full screen view.
 - **Casts & debuffs** — every enemy cast and every debuff on the party: when, on whom, by whom and for how long;
   filterable and searchable.
-- Also the uptime graph, the deaths and the failed mechanics, as in Live. Every section folds with the **dash** before
-  its title.
-
-</details>
+- Also the uptime graph and the failed mechanics, as in Live. Every section folds with the **dash** before its title.
 
 ### Progression
 
