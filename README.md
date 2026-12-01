@@ -230,7 +230,7 @@ your static, and tick the **pulls** that matter to leave the others out. In an u
 pulls that ended in it, as in History.
 
 <p align="center">
-  <img src="docs/images/progression.png" width="720" alt="The Progression tab for Another Mount Rokkon (Shishio): best pull, what wiped the party and the progression graph"><br>
+  <img src="docs/images/progression.webp" width="720" alt="The Progression tab for AAC Light-heavyweight M4 (M4S): pulls, best pull, what wiped the party and the progression graph"><br>
   <sub>Following a prog: best pull, what wiped the party most, and how far each pull got.</sub>
 </p>
 
