@@ -306,6 +306,11 @@ The other player pastes it in their editor and presses **Import**.
 Your best in slot sets, per job. Open it with **BiS gearset** in Live (or `/raidcompanion bis`); it opens on the job
 you play.
 
+<p align="center">
+  <img src="docs/images/bis.webp" width="720" alt="The BiS gearsets window on Pictomancer: the tracked set, each piece with where you have it, its materia and stats, then the stats table with the GCD"><br>
+  <sub>A Pictomancer BiS: what you have and where, the materia melded, and the stats it gives.</sub>
+</p>
+
 - **Sets**: pick the job, then a set among its sets (several per job: a savage tier, an ultimate...). Looking at a set
   does not track it: the **target** button at its right tracks the set shown (marked "tracked" in the list), the one
   lit in the game's windows. **+** makes one, the copy button duplicates it, the bin deletes it (hold Ctrl), a right
