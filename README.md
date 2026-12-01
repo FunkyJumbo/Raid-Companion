@@ -86,12 +86,17 @@ Game data (actions, bosses, debuffs) stays in your game client's language.
 
 ### Live
 
-The fight in progress, or the last one once it is over; a new pull starts it over (it is the screenshot at the top of
-this page). Keep it open during the fight, or check it between pulls.
+The fight in progress, or the last one once it is over; a new pull starts it over. Keep it open during the fight, or
+check it between pulls.
+
+<p align="center">
+  <img src="docs/images/live.png" width="720" alt="The Live tab after a pull: your cards, personal section, party table, deaths and failed mechanics"><br>
+  <sub>The Live tab after a pull.</sub>
+</p>
 
 - **Cards** — your DPS and rDPS with your rank, the party DPS against the enrage, the boss HP with when it would die at
-  this pace, and your pace against your best pull. Under them, a DPS graph, or an **Uptime** graph showing when you
-  lost GCD uptime (mouse wheel to zoom, drag to move, double click to see it whole).
+  this pace, and your pace against your best pull; pick the cards shown in [Settings](#settings) > Display. Under
+  them, a DPS graph, or an **Uptime** graph showing when you lost GCD uptime (mouse wheel to zoom, drag to move, double click to see it whole).
 - **Personal** — your own play, only what your job has: GCD and DoT uptime, gauge overcap, positionals,
   [rotation errors](#rotation-errors), overheal (healers) and tank swaps (tanks).
 - **Party** — every player's DPS, rDPS, damage %, crit, direct hit and deaths, sortable; hover an rDPS value for the
@@ -103,10 +108,10 @@ this page). Keep it open during the fight, or check it between pulls.
 
 At the top right, four buttons open the other windows:
 
-- **Compact view** — the [compact meter](#compact-meter), a small DPS meter to keep on screen during the fight.
-- **Opener practice** — the [opener practice](#opener-practice).
-- **BiS gearset** — your [BiS gearsets](#bis-gearsets).
-- **Mitigation plans** — the [mitigation plans](#mitigation-plans).
+- **[Compact view](#compact-meter)** — a small DPS meter to keep on screen during the fight.
+- **[Opener practice](#opener-practice)**
+- **[BiS gearset](#bis-gearsets)**
+- **[Mitigation plans](#mitigation-plans)**
 
 During the fight, the compact meter and the [server bar entry](#server-bar-entry) (your values in the game's server
 info bar) keep your UI clean.
@@ -120,9 +125,9 @@ info bar) keep your UI clean.
 <details>
 <summary><b>Rotation errors</b></summary>
 
-Combos: wrong step, restarted, timer ran out.
-
-Job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Warrior Infuriate over Nascent Chaos; Ninja buffs run out (Higi, Ten Chi Jin, Bunshin, Kassatsu, Shadow Walker, Meisui, Raiju Ready...), Rabbit Medium, Hyoton, a weak ninjutsu under Kassatsu, Aeolian Edge with no Kazematoi; Reaper hits without Death's Design, Soul Reaver or Executioner lost or overwritten, the Gibbet / Gallows not enhanced used or their enhancement run out, Arcane Circle without Immortal Sacrifice, Communio too early or missed; Monk Rumination and Perfect Balance run out, weaponskill of the wrong form, a GCD without damage under Perfect Balance or Riddle of Fire, Formless Fist overwritten, a Nadi opened twice, Celestial Revolution; Dragoon Draconian Fire lost, ready buffs run out, Life of the Dragon without Stardiver, Life Surge on a weak weaponskill or run out; Samurai, Viper, Dancer, Machinist, Bard, Black Mage, Summoner, Red Mage and Pictomancer procs and buffs run out or lost (Meikyo Shisui, the venoms, the Dancer procs, Reassembled, Hawk's Eye, Thunderhead, Verfire Ready, Hyperphantasia...) and their misuses (Meikyo Shisui on a combo starter, Devilment outside Technical Finish, Reassemble on a weak weaponskill, Verthunder with Verfire Ready up, a short spell under Dualcast, a portrait lost...); healer procs run out (Sacred Sight, Divine Grace, Impact Imminent, Zoe, Divining), Rhizomata with full Addersgall, Stellar Detonation too early, a card lost to a new draw; Swiftcast run out (casters and healers); True North with no positional, Second Wind at full HP.
+Each action you use is checked against your job's rotation: a combo broken or restarted, a proc or buff left to run out
+or overwritten, a resource or charge wasted, an action spent at the wrong time (outside its burst window, on a weaker
+skill...). Every job has its own checks, and each mistake is listed with when it happened and what was expected.
 
 </details>
 
