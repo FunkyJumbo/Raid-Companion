@@ -19,9 +19,9 @@ journey. Every player looks for different answers, so use the tools you need and
 - **Fight recap** — deaths and what caused them, vulnerabilities and damage downs taken, and a
   [**chat summary**](#chat-summary) after each pull.
 - **Progression tracker** — how far each pull got, your best pull and what wiped the party most.
-- **[Mitigation plans](#mitigation-plans)** — who mitigates what, shown during the fight.
-- **[BiS planner and tracker](#bis-gearsets)** — your best in slot sets, per job, and what is still missing.
 - **[Opener practice](#opener-practice)** — learn your opener before the pull.
+- **[BiS planner and tracker](#bis-gearsets)** — your best in slot sets, per job, and what is still missing.
+- **[Mitigation plans](#mitigation-plans)** — who mitigates what, shown during the fight.
 
 All in one clean, standalone plugin, so you get the info you need on the go, in the same place, inside the game. No more
 logging, uploading and waiting for the end of the session to check: the answers are ready the moment it happens,
