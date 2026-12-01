@@ -290,7 +290,7 @@ the Live tab. In it:
 ### Opener editor
 
 <p align="center">
-  <img src="docs/images/opener-editor.png" width="560" alt="The opener editor on Pictomancer: the built-in openers and yours on the left, the steps of your opener with their kind and pre-pull time, the job's actions to add, and the notes"><br>
+  <img src="docs/images/opener-editor.webp" width="560" alt="The opener editor on Black Mage: the built-in openers and yours on the left, import and share codes, the steps of your opener with their kind and pre-pull time, and the job's actions to add"><br>
   <sub>A Pictomancer opener of your own: its steps, the job's actions to add and the notes.</sub>
 </p>
 
