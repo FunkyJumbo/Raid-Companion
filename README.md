@@ -374,8 +374,8 @@ column per position, the skills shown by their icon. Open them with **Mitigation
 in a compact pop-up to keep on screen during the fight.
 
 <p align="center">
-  <img src="docs/images/mitigation-plan.webp" width="820" alt="A mitigation plan for The Epic of Alexander shown in its pop-up: the casts of P1 with their time, and the mitigation icons of each position from MT to R2"><br>
-  <sub>A TEA plan in its pop-up: each cast with the mitigation of every position.</sub>
+  <img src="docs/images/mitigation-plan.webp" width="820" alt="A mitigation plan for The Epic of Alexander shown in its pop-up: the casts of P1 with their time, the mitigation icons of each position from MT to the Extra column, your column highlighted and the cast in progress lit"><br>
+  <sub>A TEA plan in its pop-up: each cast with the mitigation of every position, your column highlighted and the current cast lit.</sub>
 </p>
 
 - **Make a plan** — for any ultimate, savage, extreme or criterion fight: from one of your pulls (its casts listed, click
@@ -401,11 +401,6 @@ in a compact pop-up to keep on screen during the fight.
 <p align="center">
   <img src="docs/images/mitigation-editor.webp" width="820" alt="The mitigation plan editor for The Epic of Alexander: your column and Check my mitigations at the top, the name, composition and phase tabs, the rows with their note, cast and linked timeline cast, the skills of each position, and the casts of a pull on the right"><br>
   <sub>The editor: rows linked to the casts of a pull (listed on the right), the skills of each position, pre-pull rows, separators and phase tabs.</sub>
-</p>
-
-<p align="center">
-  <img src="docs/images/mitigation-popup.webp" width="820" alt="The pop-up of the TEA plan with every position: the P1 casts with their time, the cast in progress lit, and the Limit Cut separator"><br>
-  <sub>The pop-up during a pull, with every position: your column is highlighted and the current cast lit.</sub>
 </p>
 
 <p align="center">
