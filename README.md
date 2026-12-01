@@ -370,8 +370,9 @@ in a compact pop-up to keep on screen during the fight.
 
 ## Chat summary
 
-The plugin can also tell you what happened right in the chat, without opening any window. Each kind of line is turned
-on or off in Settings > Chat summary, and **Preview in chat** shows what they look like.
+The plugin can also tell you what happened right in the chat, without opening any window: each death and its cause
+the moment it happens, or a summary of each pull. Each kind of line is turned on or off in Settings > Chat summary, and
+**Preview in chat** shows what they look like.
 
 <p align="center">
   <img src="docs/images/chat.png" width="760" alt="Chat summaries in game: a pull recap with DPS, rDPS, GCD, pDPS, deaths and what killed you, then two ultimate phase summaries"><br>
