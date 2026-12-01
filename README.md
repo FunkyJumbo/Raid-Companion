@@ -80,87 +80,53 @@ Game data (actions, bosses, debuffs) stays in your game client's language.
 `/raidcompanion` opens the main window, with three tabs:
 
 - **[Live](#live)** — the fight in progress or just ended: DPS meter, your gameplay, the party, deaths and failed
-  mechanics. Its buttons also open the [mitigation plans](#mitigation-plans) and the [BiS gearsets](#bis-gearsets).
+  mechanics.
 - **[History](#history)** — every pull saved, to look back at it in detail.
 - **[Progression](#progression)** — your prog on a fight: best pull, what wiped the party most, how far each pull got.
 
-The camera in its title bar takes a [screenshot](#screenshots) of the view shown. Around it: the
-[chat summary](#chat-summary) after each pull, the [opener practice](#opener-practice), the [commands](#commands) and
-the [settings](#settings).
-
-The first time, a **welcome window** goes through what the plugin does (`/raidcompanion welcome` shows it again).
-
-<details>
-<summary><b>Animations</b></summary>
-
-The plugin is animated: the welcome window's points light up under the mouse and on its last page the motes gather into
-the plugin's name, windows fade in and their sections appear one after the other, a light
-follows the mouse on the buttons and a ripple leaves the point clicked, the selected tab glides, the cards' figures
-roll, a new theme sweeps across the windows, tooltips unroll, a check is traced in its box, a slider leaves a trail, a
-text field's underline spreads when you click in it, a refused entry shakes in red, a search makes the rows left out
-slide away, a scrollbar lights up while you scroll, small messages slide in at the bottom right of the screen
-("Copied", a new best pull), and faint particles after the theme float behind the windows (snow for Frost, embers for
-Crimson, fireflies for Emerald...), behind the tables, graphs and lists, with fine rain or snow when it rains or snows
-where you are; in Live and the compact meter, the damage bars glide to their values, a light passes on your own bar, which flashes
-and throws sparks when you pass another player, a player who dies shakes with a red ring and their bar
-goes grey and breaks until they are raised (a light then rises up their row as it gets its color back). The compact
-meter's frame breathes in combat, its rows unfold when a pull starts, and at the end it freezes like glass while the
-pull's summary slides up. In Live, a ring spreads from the timer when a pull
-starts, a banner crosses the phase of an
-ultimate when it changes (its start dropping as a mark on the graph), and a ring fills to your GCD uptime. In
-History, an ultimate's pull fills its phases up to the one reached (in Progression, the best of the pulls chosen), your
-best pull on each fight has a twinkling star; a wall of tiles lays out every pull of the fight one after the other (red the wipes, brighter the further they got,
-green the kills), the progression curve traces itself, then a twinkling star marks the furthest pull, a ring leaving it now and then. In a mitigation plan
-following a pull, a cast where your mitigation was missed cracks, a pull with the plan held sends a green wave down it, and a row moved in the editor lights up in
-its new place; the opener practice makes the next action breathe, shakes the expected one with a red cross on a wrong
-press, chains the actions done, and an opener done without a mistake sends a light around its window, which flashes
-(and fades out when it closes by itself); a BiS set shows a gauge of its progress, a piece obtained drops into its
-row, and the row under the mouse lifts.
-The animations, the theme's ambience and the game's weather can each be turned off in Settings > Appearance.
-
-</details>
-
 ### Live
 
-See Live as a very detailed DPS meter. You can keep it open during the fight, but it takes room on screen: it is
-just as handy to check it between pulls. Most of the information is here, and starting a new fight resets the page
-(it is the screenshot at the top of this page).
+The fight in progress, or the last one once it is over; a new pull starts it over (it is the screenshot at the top of
+this page). Keep it open during the fight, or check it between pulls.
 
-During the fight, two minimalist displays keep your UI clean:
+- **Cards** — your DPS and rDPS with your rank, the party DPS against the enrage, the boss HP with when it would die at
+  this pace, and your pace against your best pull. Under them, a DPS graph, or an **Uptime** graph showing when you
+  lost GCD uptime (mouse wheel to zoom, drag to move, double click to see it whole).
+- **Personal** — your own play, only what your job has: GCD and DoT uptime, gauge overcap, positionals,
+  [rotation errors](#rotation-errors), overheal (healers) and tank swaps (tanks).
+- **Party** — every player's DPS, rDPS, damage %, crit, direct hit and deaths, sortable; hover an rDPS value for the
+  buffs given and received. Under the table, the share of each role.
+- **Deaths** — each death of the party and its cause; hover it for the last hits taken, the vulnerabilities and the
+  mitigation up.
+- **Failed mechanics** — each penalty debuff (Vulnerability Up, Damage Down, Down for the Count) per player, with
+  when and from which attack.
 
-- **Compact meter** — your typical DPS meter, damage info only, in a small pop-up (`/raidcompanion compact`, or *Compact view*).
-- **DPS in server bar** — the feature this plugin started with: many more values in the game's server info bar, for
-  a fully integrated UI.
+At the top right, four buttons open the other windows:
+
+- **Compact view** — the [compact meter](#compact-meter), a small DPS meter to keep on screen during the fight.
+- **Opener practice** — the [opener practice](#opener-practice).
+- **BiS gearset** — your [BiS gearsets](#bis-gearsets).
+- **Mitigation plans** — the [mitigation plans](#mitigation-plans).
+
+During the fight, the compact meter and the [server bar entry](#server-bar-entry) (your values in the game's server
+info bar) keep your UI clean.
 
 <p align="center">
   <img src="docs/images/bar.png" alt="The server info bar showing 12,468 rDPS, GCD 82.6% and the fight time, above the compact meter with the party's DPS"><br>
   <sub>The server bar (rDPS, GCD uptime, fight time) and the compact meter, during a fight.</sub>
 </p>
 
+<a id="rotation-errors"></a>
 <details>
-<summary><b>What's in Live</b></summary>
+<summary><b>Rotation errors</b></summary>
 
-- **Cards** — your DPS and rDPS with your rank, the party DPS with its gap to the enrage (when the fight has one),
-  the boss HP with how long before (or after) the enrage the boss would die at this pace, and your pace against your
-  best pull. Each card can be hidden, and a GCD uptime card added (Settings > Display). Then a DPS graph (rolling and
-  average, personal or party, compared with your best kill), or the **Uptime** graph showing exactly when you lost GCD
-  uptime. Zoom in with the mouse wheel, drag to move along the fight, double click to see it whole again.
-- **Personal** — your own play, only what your job has: **GCD uptime**, **gauge overcap** (job gauge lost because it
-  was too full when an action filled it), **positionals** (melee jobs, read from the bonus the game gave each hit;
-  each positional action with how many landed, green until the first miss), **rotation errors** (wrong combo step, combo
-  restarted, combo timer ran out, and job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Warrior Infuriate over Nascent Chaos; Ninja buffs run out (Higi, Ten Chi Jin, Bunshin, Kassatsu, Shadow Walker, Meisui, Raiju Ready...), Rabbit Medium, Hyoton, a weak ninjutsu under Kassatsu, Aeolian Edge with no Kazematoi; Reaper hits without Death's Design, Soul Reaver or Executioner lost or overwritten, the Gibbet / Gallows not enhanced used or their enhancement run out, Arcane Circle without Immortal Sacrifice, Communio too early or missed; Monk Rumination and Perfect Balance run out, weaponskill of the wrong form, a GCD without damage under Perfect Balance or Riddle of Fire, Formless Fist overwritten, a Nadi opened twice, Celestial Revolution; Dragoon Draconian Fire lost, ready buffs run out, Life of the Dragon without Stardiver, Life Surge on a weak weaponskill or run out; Samurai, Viper, Dancer, Machinist, Bard, Black Mage, Summoner, Red Mage and Pictomancer procs and buffs run out or lost (Meikyo Shisui, the venoms, the Dancer procs, Reassembled, Hawk's Eye, Thunderhead, Verfire Ready, Hyperphantasia...) and their misuses (Meikyo Shisui on a combo starter, Devilment outside Technical Finish, Reassemble on a weak weaponskill, Verthunder with Verfire Ready up, a short spell under Dualcast, a portrait lost...); healer procs run out (Sacred Sight, Divine Grace, Impact Imminent, Zoe, Divining), Rhizomata with full Addersgall, Stellar Detonation too early, a card lost to a new draw; Swiftcast run out (casters and healers); True North with no positional, Second Wind at full HP), **DoT uptime**, **overheal** (healers) and **tank swaps** (tanks: who had the
-  boss, and why the swap happened).
-- **Party** — every player's DPS, rDPS, damage %, crit, direct hit, crit direct hit and deaths, sortable by DPS or rDPS. Hover an rDPS
-  value to see what the player gave to / received from buffs. Under the table, the share of the DPS and rDPS of each role
-  (tanks, healers, DPS, and the Limit Break).
-- **Deaths** — every death of the party with its cause (the hit that took the last HP, a debuff running out, a fall
-  from the arena); hover a death for the last hits taken before it, the vulnerabilities on the player and the mitigation up (on the party, and on the player).
-- **Failed mechanics** — each penalty debuff an enemy action put on a party member (Vulnerability Up, Damage Down,
-  Down for the Count), per player, with when and from which attack. Tankbuster vulnerabilities on tanks can be
-  ignored (Settings > Pulls history; still a work in progress).
+Combos: wrong step, restarted, timer ran out.
+
+Job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Warrior Infuriate over Nascent Chaos; Ninja buffs run out (Higi, Ten Chi Jin, Bunshin, Kassatsu, Shadow Walker, Meisui, Raiju Ready...), Rabbit Medium, Hyoton, a weak ninjutsu under Kassatsu, Aeolian Edge with no Kazematoi; Reaper hits without Death's Design, Soul Reaver or Executioner lost or overwritten, the Gibbet / Gallows not enhanced used or their enhancement run out, Arcane Circle without Immortal Sacrifice, Communio too early or missed; Monk Rumination and Perfect Balance run out, weaponskill of the wrong form, a GCD without damage under Perfect Balance or Riddle of Fire, Formless Fist overwritten, a Nadi opened twice, Celestial Revolution; Dragoon Draconian Fire lost, ready buffs run out, Life of the Dragon without Stardiver, Life Surge on a weak weaponskill or run out; Samurai, Viper, Dancer, Machinist, Bard, Black Mage, Summoner, Red Mage and Pictomancer procs and buffs run out or lost (Meikyo Shisui, the venoms, the Dancer procs, Reassembled, Hawk's Eye, Thunderhead, Verfire Ready, Hyperphantasia...) and their misuses (Meikyo Shisui on a combo starter, Devilment outside Technical Finish, Reassemble on a weak weaponskill, Verthunder with Verfire Ready up, a short spell under Dualcast, a portrait lost...); healer procs run out (Sacred Sight, Divine Grace, Impact Imminent, Zoe, Divining), Rhizomata with full Addersgall, Stellar Detonation too early, a card lost to a new draw; Swiftcast run out (casters and healers); True North with no positional, Second Wind at full HP.
 
 </details>
 
+<a id="server-bar-entry"></a>
 <details>
 <summary><b>The server bar entry</b></summary>
 
@@ -194,6 +160,7 @@ and can be **reordered**, with the separator of your choice between them (space,
 
 </details>
 
+<a id="compact-meter"></a>
 <details>
 <summary><b>The compact meter</b></summary>
 
