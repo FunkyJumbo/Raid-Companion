@@ -572,7 +572,6 @@ about 1% on a single pull, less after a few pulls with the same group.
 
 - [Dalamud](https://github.com/goatcorp/Dalamud) and [FFXIVClientStructs](https://github.com/aers/FFXIVClientStructs).
 - joncho's *FFLogs Buff Allocation Math* for the rDPS method.
-- [FFLogs](https://www.fflogs.com/) for the rDPS method.
 - [The Balance](https://www.thebalanceffxiv.com/) for the openers and their notes.
 - [xivgear.app](https://xivgear.app) and [etro.gg](https://etro.gg) for the gear sets imported.
 - A huge thank you to **Azur Sky** for the feedback, the suggestions and their legendary charisma.
