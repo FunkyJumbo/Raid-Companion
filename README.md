@@ -220,17 +220,17 @@ what changed. It is where you understand a wipe, follow your progress on a job a
 
 ### Progression
 
+The Progression tab follows your progression on a fight: how far you went, how you performed on a given prog session
+or overall, and how you improve over time. Save a party as a **group** under a name to see only the pulls made with
+your static, and tick the **pulls** that matter to leave the others out. In an ultimate, a chip per phase keeps the
+pulls that ended in it, as in History.
+
 <p align="center">
   <img src="docs/images/progression.png" width="720" alt="The Progression tab for Another Mount Rokkon (Shishio): best pull, what wiped the party and the progression graph"><br>
   <sub>Following a prog: best pull, what wiped the party most, and how far each pull got.</sub>
 </p>
 
-The Progression tab follows your progression on a fight: how far you went, how you performed on a given prog session
-or overall, and how you improve over time. Save a party as a **group** under a name to see only the pulls made with
-your static, and tick the **pulls** that matter to leave the others out. In an ultimate, a chip per phase keeps the pulls that ended in it, as in History.
-
-<details>
-<summary><b>What's in Progression</b></summary>
+**What's in Progression:**
 
 - For extremes, savage raids, criterion and ultimates. Pick an instance to see how far each pull got: boss HP taken, or
   phase and HP in an ultimate.
@@ -243,8 +243,6 @@ your static, and tick the **pulls** that matter to leave the others out. In an u
   (renamed or forgotten later), and saved groups come first. Untick pulls in **Pulls** to leave some out (a night with
   another group, a test pull). They are grouped by entry into the duty, whose box ticks or unticks all its pulls at
   once (e.g. only the two runs of tonight); Shift+click ticks or unticks a whole range.
-
-</details>
 
 ### Screenshots
 
