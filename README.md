@@ -256,48 +256,94 @@ and the opener editor, or **Screenshot** in the right click menu of the compact 
 
 <br>
 
-## Chat summary
-
-The plugin can also tell you what happened right in the chat, without opening any window. Each kind of line is turned
-on or off in Settings > Chat summary, and **Preview in chat** shows what they look like.
+## Opener practice
 
 <p align="center">
-  <img src="docs/images/chat.png" width="760" alt="Chat summaries in game: a pull recap with DPS, rDPS, GCD, pDPS, deaths and what killed you, then two ultimate phase summaries"><br>
-  <sub>A pull summary, then the summaries of two ultimate phases (from <b>Preview in chat</b>).</sub>
+  <img src="docs/images/opener.png" width="820" alt="The opener practice window with the Black Mage standard 5+7 opener: Start, Reset, countdown, pre-pull, tincture, /countdown and auto close options, the opener track with GCDs and oGCDs, the next action, the ready check and The Balance's notes"><br>
+  <sub>The Black Mage standard opener, ready to start, with The Balance's notes.</sub>
 </p>
 
-**After each pull** — one line with the values you pick (job, DPS, rDPS, GCD uptime, pDPS, deaths, what
-killed you, failed mechanics):
+Imported from [The Balance](https://www.thebalanceffxiv.com/): practice any opener of any job. Start the timer (or an
+in-game `/countdown`, or just your first action), then play: the window follows the opener as you press your keys and
+tells whether each action was the right one. A **compact** mode and an **auto close** option let it fade out by itself
+when you use it during a fight. The Balance's notes are there too if you need them. `/raidcompanion opener`, or *Opener
+practice* in the Live tab.
 
-```
-[Recap] Brute Bomber (4:32) Kill | DRK | DPS 21,234 #2/8 NEW BEST (+2.1%) | rDPS 20,511 #3/8 (best -1.2%) | GCD 98.7% (best -0.4 pts) | pDPS 182,345 (check OK) | Deaths 1 | Killed by Auto-attack (Brute Bomber, 45,210) | Mechanics: Vulnerability Up x2 (party 3) [Details]
-```
-
-**Each party death, as it happens** — who died, when, and from what, optionally with the **overkill** (the damage
-beyond the HP the player had). The lines stop once the party wipes, rather than one line per player killed by the wipe:
-
-```
-[Death] 7:35 Name (DNC): Memento Mori (Necron, 3,948,501) overkill 1,204,377
-```
-
-**At the end of each ultimate phase** — the phase time, the DPS on its bosses against the DPS needed for its enrage, the
-margin to the enrage (or the HP left on a wipe), your GCD uptime in the phase and what killed you. In a supported
-ultimate these lines replace the pull summary.
+<p align="center">
+  <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, the background opacity and Close"><br>
+  <sub><b>Compact mode</b>: only the opener track, to keep it on screen during a fight.</sub>
+</p>
 
 <details>
-<summary><b>More about the chat summary</b></summary>
+<summary><b>More about the opener practice</b></summary>
 
-- **[Details]** opens the main window on this pull in History (only for pulls kept in the history).
-- **Comparisons** — DPS, rDPS, GCD uptime and pDPS can each be compared with your best kill of the fight: `NEW BEST`
-  with the gain, or the gap to your best. Only kills are compared: a wipe or a prog pull says nothing about your DPS.
-- **pDPS** shows `(check OK)` or the DPS that was needed when the fight has a [DPS check](#dps-checks).
-- **Killed by** is the last hit you took before dying, auto-attacks included, with the enemy and the damage. Only a hit
-  that could take the HP you had counts; without one it guesses: `falling off the arena`, a debuff that ran out
-  (`Doom (debuff)`) or `instant death (arena edge?)`.
-- **Mechanics** lists the penalty debuffs you took (Vulnerability Up, Damage Down…), then the party's total.
-- The pull summary can be turned off in dungeons only.
+Every job has The Balance's level 100 openers (several for some jobs, e.g. 6 for Monk, 3 for Bard and Red Mage).
+GCDs are the big boxes on the track, oGCDs the small ones above; the oGCDs of a weave window can come in any order.
+A wrong action flashes the expected box in red, a GCD used before its oGCDs marks them missed. Each GCD shows the time
+it was used, and the run ends with the total time, mistakes and missed actions. The pre-pull actions and the tincture
+can each be left out. **Auto close** closes the window 3 s after the opener is done, or a chosen time (40 s by default)
+after its first action. After a wipe the opener starts over, and **Auto reopen** opens the window again (when it was
+open during the pull), ready for the next pull of a prog. Stretch the window sideways to fit a long opener on fewer rows. **Compact** switches to a small
+pop-up with only the icons, Start / Reset, **Full view**, the size, **Pre-pull**, **Tincture**, the **countdown** (5 to 16 s, /countdown on or off),
+**Auto close**, **Auto reopen**, the background opacity (the border fades with it) and **Close**; right click it for the countdown length and the auto close delay.
+Before the pull, a line tells whether you are ready (out of combat, full MP, the opener's cooldowns and tincture back
+up) or what is still on cooldown. **Start** launches the in-game `/countdown` (option, 5 to 16 s), or a countdown in the window
+when in combat, where the game refuses it.
 
 </details>
+
+### Opener editor
+
+<p align="center">
+  <img src="docs/images/opener-editor.png" width="560" alt="The opener editor on Pictomancer: the built-in openers and yours on the left, the steps of your opener with their kind and pre-pull time, the job's actions to add, and the notes"><br>
+  <sub>A Pictomancer opener of your own: its steps, the job's actions to add and the notes.</sub>
+</p>
+
+Make your own openers, or change a copy of a built-in one, with the pencil next to the opener list (or
+`/raidcompanion opener edit`). Add the job's actions from a searchable list (GCD or oGCD is read from the game), the
+tincture, reorder the steps, set the pre-pull ones with their time before the pull, and write your notes. Or press
+**Record** and play the opener on a striking dummy: each action you use is added, with the time before the pull for
+the pre-pull ones. Your openers show up in the opener practice next to the built-in ones.
+
+**Share** an opener with **Copy share code**: the code holds the whole opener, paste it in a chat or a Discord message.
+The other player pastes it in their editor and presses **Import**.
+
+<br>
+
+## BiS gearsets
+
+Your best in slot sets, per job. Open it with **BiS gearset** in Live (or `/raidcompanion bis`); it opens on the job
+you play.
+
+- **Sets**: pick the job, then a set among its sets (several per job: a savage tier, an ultimate...). Looking at a set
+  does not track it: the **target** button at its right tracks the set shown (marked "tracked" in the list), the one
+  lit in the game's windows. **+** makes one, the copy button duplicates it, the bin deletes it (hold Ctrl), a right
+  click on the list renames it.
+- **Share and import**: the **share** button copies a code of the set shown to your clipboard; whoever pastes it and
+  clicks **Import** gets the set (read in the plugin, no internet). **Import** also reads a link of
+  [xivgear.app](https://xivgear.app) (a set, a whole sheet, or one of its best in slot lists) or
+  [etro.gg](https://etro.gg): every set of the link is added.
+- **Tracker**: each piece of the set with its item level, whether you have it (equipped, armoury chest, inventory or
+  saddlebag) or it is missing, and its materia, lit once melded in the right slot of your copy; the pieces owned, the
+  materia melded and the average item level above it, the food and the notes below it.
+- **Stats**: the set's main and secondary stats at level 100 (critical hit, determination, direct hit, speed, tenacity,
+  piety), from the gear, the materia and the food, what the meld caps cut, and what each one gives (critical hit rate
+  and damage, direct hit rate, determination's bonus, GCD, tenacity's bonus, MP regained).
+- **Item tooltips**: hover an item (in the set, the editor or the search list) for its item level, weapon damage, stats
+  and materia slots, and for a piece of the set what each materia adds; a materia shows its stat, a meal its bonuses.
+- **Edit**: the name, the highest item level of the lists (0: no limit), for each slot the item (a list of what the job
+  can wear there, searchable), its materia (up to five for an item that can be overmelded) and a note, the food and a
+  note for the whole set. Right click an item or materia to clear it.
+- **Relics**: a relic whose secondary stats you choose gets them in the editor (imported from xivgear too). The tracker
+  counts it once your relic has them: they are worked out from your character's stats (the relic equipped, on the
+  job, at level 100, outside a duty), and the last check is kept.
+- **Light up in game windows**: the set tracked for the job you play lit in the game's own windows: its pieces, its
+  food and the materia still to meld, in green in your inventory, armoury chest, saddlebag and retainer (the slot's
+  real item is read, so a look-alike stays unlit); in shops and the loot window, in gold what you still lack.
+  In the materia melding window, the pieces with materia still to meld, and for the piece selected the materia it
+  still needs.
+- **Sets in item tooltips**: the game's item tooltip names, under the item's name, the sets holding it (every job), with
+  how many of it when more than one (materia).
 
 <br>
 
@@ -352,94 +398,48 @@ the casts where it has something), the check of your mitigations, its background
 
 <br>
 
-## BiS gearsets
+## Chat summary
 
-Your best in slot sets, per job. Open it with **BiS gearset** in Live (or `/raidcompanion bis`); it opens on the job
-you play.
-
-- **Sets**: pick the job, then a set among its sets (several per job: a savage tier, an ultimate...). Looking at a set
-  does not track it: the **target** button at its right tracks the set shown (marked "tracked" in the list), the one
-  lit in the game's windows. **+** makes one, the copy button duplicates it, the bin deletes it (hold Ctrl), a right
-  click on the list renames it.
-- **Share and import**: the **share** button copies a code of the set shown to your clipboard; whoever pastes it and
-  clicks **Import** gets the set (read in the plugin, no internet). **Import** also reads a link of
-  [xivgear.app](https://xivgear.app) (a set, a whole sheet, or one of its best in slot lists) or
-  [etro.gg](https://etro.gg): every set of the link is added.
-- **Tracker**: each piece of the set with its item level, whether you have it (equipped, armoury chest, inventory or
-  saddlebag) or it is missing, and its materia, lit once melded in the right slot of your copy; the pieces owned, the
-  materia melded and the average item level above it, the food and the notes below it.
-- **Stats**: the set's main and secondary stats at level 100 (critical hit, determination, direct hit, speed, tenacity,
-  piety), from the gear, the materia and the food, what the meld caps cut, and what each one gives (critical hit rate
-  and damage, direct hit rate, determination's bonus, GCD, tenacity's bonus, MP regained).
-- **Item tooltips**: hover an item (in the set, the editor or the search list) for its item level, weapon damage, stats
-  and materia slots, and for a piece of the set what each materia adds; a materia shows its stat, a meal its bonuses.
-- **Edit**: the name, the highest item level of the lists (0: no limit), for each slot the item (a list of what the job
-  can wear there, searchable), its materia (up to five for an item that can be overmelded) and a note, the food and a
-  note for the whole set. Right click an item or materia to clear it.
-- **Relics**: a relic whose secondary stats you choose gets them in the editor (imported from xivgear too). The tracker
-  counts it once your relic has them: they are worked out from your character's stats (the relic equipped, on the
-  job, at level 100, outside a duty), and the last check is kept.
-- **Light up in game windows**: the set tracked for the job you play lit in the game's own windows: its pieces, its
-  food and the materia still to meld, in green in your inventory, armoury chest, saddlebag and retainer (the slot's
-  real item is read, so a look-alike stays unlit); in shops and the loot window, in gold what you still lack.
-  In the materia melding window, the pieces with materia still to meld, and for the piece selected the materia it
-  still needs.
-- **Sets in item tooltips**: the game's item tooltip names, under the item's name, the sets holding it (every job), with
-  how many of it when more than one (materia).
-
-<br>
-
-## Opener practice
+The plugin can also tell you what happened right in the chat, without opening any window. Each kind of line is turned
+on or off in Settings > Chat summary, and **Preview in chat** shows what they look like.
 
 <p align="center">
-  <img src="docs/images/opener.png" width="820" alt="The opener practice window with the Black Mage standard 5+7 opener: Start, Reset, countdown, pre-pull, tincture, /countdown and auto close options, the opener track with GCDs and oGCDs, the next action, the ready check and The Balance's notes"><br>
-  <sub>The Black Mage standard opener, ready to start, with The Balance's notes.</sub>
+  <img src="docs/images/chat.png" width="760" alt="Chat summaries in game: a pull recap with DPS, rDPS, GCD, pDPS, deaths and what killed you, then two ultimate phase summaries"><br>
+  <sub>A pull summary, then the summaries of two ultimate phases (from <b>Preview in chat</b>).</sub>
 </p>
 
-Imported from [The Balance](https://www.thebalanceffxiv.com/): practice any opener of any job. Start the timer (or an
-in-game `/countdown`, or just your first action), then play: the window follows the opener as you press your keys and
-tells whether each action was the right one. A **compact** mode and an **auto close** option let it fade out by itself
-when you use it during a fight. The Balance's notes are there too if you need them. `/raidcompanion opener`, or *Opener
-practice* in the Live tab.
+**After each pull** — one line with the values you pick (job, DPS, rDPS, GCD uptime, pDPS, deaths, what
+killed you, failed mechanics):
 
-<p align="center">
-  <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, the background opacity and Close"><br>
-  <sub><b>Compact mode</b>: only the opener track, to keep it on screen during a fight.</sub>
-</p>
+```
+[Recap] Brute Bomber (4:32) Kill | DRK | DPS 21,234 #2/8 NEW BEST (+2.1%) | rDPS 20,511 #3/8 (best -1.2%) | GCD 98.7% (best -0.4 pts) | pDPS 182,345 (check OK) | Deaths 1 | Killed by Auto-attack (Brute Bomber, 45,210) | Mechanics: Vulnerability Up x2 (party 3) [Details]
+```
+
+**Each party death, as it happens** — who died, when, and from what, optionally with the **overkill** (the damage
+beyond the HP the player had). The lines stop once the party wipes, rather than one line per player killed by the wipe:
+
+```
+[Death] 7:35 Name (DNC): Memento Mori (Necron, 3,948,501) overkill 1,204,377
+```
+
+**At the end of each ultimate phase** — the phase time, the DPS on its bosses against the DPS needed for its enrage, the
+margin to the enrage (or the HP left on a wipe), your GCD uptime in the phase and what killed you. In a supported
+ultimate these lines replace the pull summary.
 
 <details>
-<summary><b>More about the opener practice</b></summary>
+<summary><b>More about the chat summary</b></summary>
 
-Every job has The Balance's level 100 openers (several for some jobs, e.g. 6 for Monk, 3 for Bard and Red Mage).
-GCDs are the big boxes on the track, oGCDs the small ones above; the oGCDs of a weave window can come in any order.
-A wrong action flashes the expected box in red, a GCD used before its oGCDs marks them missed. Each GCD shows the time
-it was used, and the run ends with the total time, mistakes and missed actions. The pre-pull actions and the tincture
-can each be left out. **Auto close** closes the window 3 s after the opener is done, or a chosen time (40 s by default)
-after its first action. After a wipe the opener starts over, and **Auto reopen** opens the window again (when it was
-open during the pull), ready for the next pull of a prog. Stretch the window sideways to fit a long opener on fewer rows. **Compact** switches to a small
-pop-up with only the icons, Start / Reset, **Full view**, the size, **Pre-pull**, **Tincture**, the **countdown** (5 to 16 s, /countdown on or off),
-**Auto close**, **Auto reopen**, the background opacity (the border fades with it) and **Close**; right click it for the countdown length and the auto close delay.
-Before the pull, a line tells whether you are ready (out of combat, full MP, the opener's cooldowns and tincture back
-up) or what is still on cooldown. **Start** launches the in-game `/countdown` (option, 5 to 16 s), or a countdown in the window
-when in combat, where the game refuses it.
+- **[Details]** opens the main window on this pull in History (only for pulls kept in the history).
+- **Comparisons** — DPS, rDPS, GCD uptime and pDPS can each be compared with your best kill of the fight: `NEW BEST`
+  with the gain, or the gap to your best. Only kills are compared: a wipe or a prog pull says nothing about your DPS.
+- **pDPS** shows `(check OK)` or the DPS that was needed when the fight has a [DPS check](#dps-checks).
+- **Killed by** is the last hit you took before dying, auto-attacks included, with the enemy and the damage. Only a hit
+  that could take the HP you had counts; without one it guesses: `falling off the arena`, a debuff that ran out
+  (`Doom (debuff)`) or `instant death (arena edge?)`.
+- **Mechanics** lists the penalty debuffs you took (Vulnerability Up, Damage Down…), then the party's total.
+- The pull summary can be turned off in dungeons only.
 
 </details>
-
-### Opener editor
-
-<p align="center">
-  <img src="docs/images/opener-editor.png" width="560" alt="The opener editor on Pictomancer: the built-in openers and yours on the left, the steps of your opener with their kind and pre-pull time, the job's actions to add, and the notes"><br>
-  <sub>A Pictomancer opener of your own: its steps, the job's actions to add and the notes.</sub>
-</p>
-
-Make your own openers, or change a copy of a built-in one, with the pencil next to the opener list (or
-`/raidcompanion opener edit`). Add the job's actions from a searchable list (GCD or oGCD is read from the game), the
-tincture, reorder the steps, set the pre-pull ones with their time before the pull, and write your notes. Or press
-**Record** and play the opener on a striking dummy: each action you use is added, with the time before the pull for
-the pre-pull ones. Your openers show up in the opener practice next to the built-in ones.
-
-**Share** an opener with **Copy share code**: the code holds the whole opener, paste it in a chat or a Discord message.
-The other player pastes it in their editor and presses **Import**.
 
 <br>
 
