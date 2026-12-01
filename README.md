@@ -361,9 +361,11 @@ in a compact pop-up to keep on screen during the fight.
   share it with a code.
 - **Edit** — pick the skills of each cell (as at the fight's level), a note per cell, the job of each column, pre-pull
   rows, tabs per phase, separators and the group's composition.
-- **During a pull** — the plan follows the fight: the cast in progress is lit in green, the next one in gold.
-- **Your mitigations** — choose your column and the plugin checks them: each skill not used in time shows in
-  Personal (Live and History) and on the History timeline.
+- **During a pull** — the plan follows the fight: the cast in progress is lit in green, the next one in gold. The
+  times in the plan are only a guide: each row is tracked by the ID of its cast, so it keeps up when the pace of the
+  group moves.
+- **Your mitigations** — choose your column, and **Personal** (Live and History) shows each of your skills used in time
+  for its cast or missed; the misses can also be shown on the History timeline.
 
 <br>
 
