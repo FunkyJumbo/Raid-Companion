@@ -186,50 +186,37 @@ header and background opacity are set in Settings > Display.
 
 ### History
 
+Probably the window you will spend the most time in: it holds the most information. Every pull is saved, so you can go
+back to any of them whenever you like, read it in far more detail than Live, and compare it with another pull to see
+what changed. It is where you understand a wipe, follow your progress on a job and find what to work on next.
+
 <p align="center">
   <img src="docs/images/history.webp" width="560" alt="The History tab: the pull list of an instance, then the selected pull in detail"><br>
   <sub>A pull opened in History: personal section, party, deaths, mitigation, failed mechanics, timeline and casts &amp; debuffs.</sub>
 </p>
 
-History stores your fights in a personal database on your computer. Check them whenever you like: each pull holds
-even more than Live, such as the detailed uptime, the mitigation used, a timeline of the fight, and more, and you
-can compare your damage stats between two pulls. In the settings you choose the kinds of content kept in the history
-(ultimates, savage, extremes, criterion, raids, trials, dungeons, other) and how many pulls are kept (up to 5000).
-
 <details>
 <summary><b>What's in History</b></summary>
 
-- **Pull list** — result (Kill / Wipe), boss HP left (of the phase reached in an ultimate), duration, job, DPS, rDPS, pDPS and rank. Filter by kind of content (one at a
-  time, or All: ultimate, savage, extreme, criterion, raids, trials, dungeons, other) and by instance. The list of instances
-  follows the same order, the latest released first in each kind; type in it to search a fight, and its filter button
-  chooses the expansions shown. With an ultimate picked, a chip per phase shows the pulls that ended in it. Each filter gives its number of pulls in parentheses. Drag the grip under the list to make it taller
-  (double-click to reset). Tick **vs** on another pull to **compare** it with the selected one.
-- **Cards** — your DPS and rDPS, the party DPS, the duration and the boss HP left (or Kill), each with its gap to the
-  compared pull when one is ticked. In an ultimate, the duration is the time in the phase reached (also in the pull
-  list), the whole pull below it.
-- **Personal** — the same lines as Live, each foldable for its detail: GCD uptime (uptime per ultimate phase, GCD
-  analysis splitting the lost time into clipping, no GCD and dead, clipping timeline with the oGCD behind each
-  clip, and a table of the clips: the GCD before, the oGCDs woven, the GCD that came late and the time between the
-  two), gauge overcap (the actions that overcapped each gauge), positionals and rotation errors (each miss with its time),
-  DoT uptime (each time a DoT stayed off the boss), overheal (per heal action and HoT), tank swaps and your mitigation.
-  Every section of Live and History folds with a click on the **dash** before its title (a **plus** shows it again; the graph included).
-  History also shows your **rotation**: a timeline of your GCDs and oGCDs (and potions) in the pull, the 30 s before it included
-  (shaded), scrolled with the wheel and zoomed with Ctrl + wheel; hover an icon for its action, time and target (who or what it landed on, and how many more). Under it, an **Additional report** lists the resources
-  left unused when the pull ended (gauge, charges of the actions you used, procs still up, cooldowns of 20 s or more ready).
-  History also shows the **DPS lost to Damage Down and to Weakness / Brink of Death** after a raise (*experimental*, estimated from
-  your damage while each debuff was on, with each one listed).
-- **Mitigation** — for each party member, every mitigation and defensive buff used, with the time of each use
-  (GCD shields left out).
-- **Timeline** — along the pull, one lane each for what you tick: deaths, tank swaps, failed mechanics and mitigation
-  (one lane per player, by the icon of each action). Hover a mark for its detail. **Zoom** with Ctrl + wheel or the
-  buttons under it; zoomed in, the wheel or a drag moves along the pull. In an ultimate, a line marks where each phase
-  starts, with its name at the bottom (fainter for a transition). The full screen button under it opens it as wide as
-  the screen, in a window as tall as its lanes, with bigger icons (Esc closes it).
-- **Casts & debuffs** — next to the timeline, a table of every cast started by the enemies and every debuff put on a
-  party member: when it was applied, on whom, by whom, when it ran out and how long it lasted. The enemies' attacks with
-  no cast bar that hurt the party (an instant raidwide, adds fed to the boss...) are in it too, marked *instant*;
-  auto-attacks are left out. Filter casts or debuffs, or search an action, a debuff or a player.
-- Also the uptime graph, the party deaths with their cause and the failed mechanics, as in Live.
+- **Pull list** — each pull with its result, the boss HP left, duration, job, DPS, rDPS and rank. Filter by kind of
+  content, instance (searchable) and, in an ultimate, phase reached. Tick **vs** on a pull to **compare** it with the
+  selected one.
+- **Cards** — your DPS and rDPS, the party DPS, the duration and the boss HP left, each with its gap to the compared
+  pull.
+- **Personal** — the lines of Live, each opening on its detail: GCD uptime per phase and where the lost time went
+  (clipping, no GCD, dead) with every clip, the actions that overcapped your gauge, each missed positional and rotation
+  error, each time a DoT dropped, overheal per action, tank swaps and your mitigation. Then:
+  - **Rotation** — a timeline of your GCDs, oGCDs and potions, the pre-pull included; hover an icon for its time and
+    target. Under it, an **Additional report** of what was left unused at the end (gauge, charges, procs, cooldowns
+    ready).
+  - **DPS lost** to Damage Down and to Weakness / Brink of Death (*experimental*).
+- **Mitigation** — every mitigation and defensive buff each party member used, and when.
+- **Timeline** — the pull on one line per kind of event (deaths, tank swaps, failed mechanics, each player's
+  mitigation), with zoom, the phases of an ultimate marked, and a full screen view.
+- **Casts & debuffs** — every enemy cast and every debuff on the party: when, on whom, by whom and for how long;
+  filterable and searchable.
+- Also the uptime graph, the deaths and the failed mechanics, as in Live. Every section folds with the **dash** before
+  its title.
 
 </details>
 
