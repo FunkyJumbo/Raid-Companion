@@ -355,8 +355,7 @@ in a compact pop-up to keep on screen during the fight.
 </p>
 
 - **Make a plan** — for any ultimate, savage, extreme or criterion fight: from one of your pulls (its casts listed, click
-  to add them), from a built-in timeline before your first pull (from [cactbot](https://github.com/OverlayPlugin/cactbot),
-  Apache License 2.0), or by hand.
+  to add them), from a built-in timeline before your first pull, or by hand.
 - **Import and share** — paste a plan copied from a spreadsheet (skill names become icons, short names included), or
   share it with a code.
 - **Edit** — pick the skills of each cell (as at the fight's level), a note per cell, the job of each column, pre-pull
