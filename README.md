@@ -551,14 +551,16 @@ about 1% on a single pull, less after a few pulls with the same group.
 
 - rDPS is an estimate (see [Accuracy](#rdps)); raid buff values need updating when a patch changes them.
 - Only the guaranteed crit/DH effects listed in `RaidBuffs.cs` are recognised.
-- Enrage times are not in the game data: the built-in ones come from FFLogs, the others must be entered by hand.
-- GCD uptime: an enemy that stays targetable while invulnerable still counts as available time. Only your own uptime
-  is measured (the game does not expose other players' GCD).
+- **Personal** is yours only: the game does not expose other players' gauges, GCD or positionals.
+- GCD uptime: an enemy that stays targetable while invulnerable still counts as available time.
 - The DPS lost to Damage Down is an estimate: the game does not always send the debuff's strength, the usual one for
   the content is then used.
-- Ultimates: only the phases listed in [Ultimates](#ultimates) are tracked; later phases show as "not supported yet".
-- For a fight with several bosses or HP pools, the boss HP shown is the biggest enemy's; add the pools up by hand for
-  the DPS check.
+- DPS checks: enrage times are not in the game data; the built-in ones were measured by the community, the others are
+  entered by hand. A fight with several bosses or HP pools and no rule of its own counts the biggest enemy only.
+- Ultimates: the seven listed in [Ultimates](#ultimates) are tracked, and are still being validated.
+- Mitigation plans: the built-in timelines are a starting point; some attacks may be missing, and their times are
+  approximate where the pace of the group moves the phases.
+- Opener practice: The Balance's openers are the level 100 ones.
 
 <br>
 
