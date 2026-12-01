@@ -97,8 +97,8 @@ check it between pulls.
 - **Cards** — your DPS and rDPS with your rank, the party DPS against the enrage, the boss HP with when it would die at
   this pace, and your pace against your best pull; pick the cards shown in [Settings](#settings) > Display. Under
   them, a DPS graph, or an **Uptime** graph showing when you lost GCD uptime (mouse wheel to zoom, drag to move, double click to see it whole).
-- **Personal** — your own play, only what your job has: GCD and DoT uptime, gauge overcap, positionals,
-  [rotation errors](#rotation-errors), overheal (healers) and tank swaps (tanks).
+- **Personal** — your own play, only what your job has, and shown to you alone: GCD and DoT uptime, gauge overcap,
+  positionals, [rotation errors](#rotation-errors), overheal (healers) and tank swaps (tanks).
 - **Party** — every player's DPS, rDPS, damage %, crit, direct hit and deaths, sortable; hover an rDPS value for the
   buffs given and received. Under the table, the share of each role.
 - **Deaths** — each death of the party and its cause; hover it for the last hits taken, the vulnerabilities and the
@@ -125,9 +125,10 @@ info bar) keep your UI clean.
 <details>
 <summary><b>Rotation errors</b></summary>
 
-Each action you use is checked against your job's rotation: a combo broken or restarted, a proc or buff left to run out
+Meant to help you get better at your job: each action you use is checked against your job's rotation: a combo broken or restarted, a proc or buff left to run out
 or overwritten, a resource or charge wasted, an action spent at the wrong time (outside its burst window, on a weaker
-skill...). Every job has its own checks, and each mistake is listed with when it happened and what was expected.
+skill...). Every job has its own checks, and each mistake is listed with when it happened and what was expected, so
+you know what to work on.
 
 </details>
 
