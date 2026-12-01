@@ -359,8 +359,8 @@ you play.
 </p>
 
 <p align="center">
-  <img src="docs/images/bis-tooltip.png" width="460" alt="The game's tooltip of the Grand Champion's Coat of Casting, naming under the item's name the set that holds it"><br>
-  <sub>The game's item tooltip names the sets holding the item.</sub>
+  <img src="docs/images/bis-tooltip.png" width="460" alt="The game's tooltip of the Grand Champion's Coat of Casting, naming under the item's name the set that holds it, and the piece lit in green in the inventory"><br>
+  <sub>The game's item tooltip names the sets holding the item, and the piece is lit in green in your inventory.</sub>
 </p>
 
 </details>
