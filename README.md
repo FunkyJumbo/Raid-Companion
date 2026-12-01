@@ -506,6 +506,9 @@ a phase is reached; its enrage is entered once, or taken from your last wipe in 
 Supported so far: **The Unending Coil of Bahamut**, **The Weapon's Refrain**, **The Epic of Alexander**,
 **Dragonsong's Reprise**, **The Omega Protocol**, **Futures Rewritten** and **Dancing Mad**.
 
+> [!NOTE]
+> The ultimates are still being checked: some errors may remain until each one is fully validated.
+
 <br>
 
 ## Data source
