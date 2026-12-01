@@ -578,6 +578,7 @@ about 1% on a single pull, less after a few pulls with the same group.
 - [BisBuddy](https://github.com/RajahOmen/BisBuddy) (and haselnussbomber) for how to light the items of a gear set in the
   game's inventories and exchange shops, and [xivgear.app](https://xivgear.app) and [etro.gg](https://etro.gg) for the
   gear sets imported.
+- A huge thank you to **Azur Sky** for the feedback, the suggestions and their legendary charisma.
 
 This project is not affiliated with FFLogs, Archon, The Balance, xivgear.app, etro.gg or Square Enix.
 
