@@ -11,18 +11,21 @@
 
 ---
 
-Meant to be your new high-end content buddy: the main features of FFLogs, ACT, xivanalysis and death recaps merged
-into one clean, standalone plugin, so you get the info you need on the go, in the same place, inside the game.
+Meant to be your new high-end content buddy: Raid Companion is a set of tools that follow you along your raiding
+journey. Every player looks for different answers, so use the tools you need and leave the others aside. In a nutshell:
 
-- **You** — What's my DPS / rDPS? How did I perform? How was my uptime? Did I miss a positional, drop a combo,
-  overcap my resources?
-- **Your party** — How did the party perform? How many deaths, and what caused them? How many vulnerabilities and
-  damage downs did we take, by whom and when? How was our mitigation?
-- **The fight** — Is our damage enough to clear? By how much?
+- **Advanced DPS meter** — your DPS and rDPS, and your party's, shown the way you like it.
+- **Gameplay tracker** — positionals, DoT and GCD uptime, rotation errors, mitigation, and more.
+- **Fight recap** — deaths and what caused them, vulnerabilities and damage downs taken, and a
+  [**chat summary**](#chat-summary) after each pull.
+- **Progression tracker** — how far each pull got, your best pull and what wiped the party most.
+- **[Mitigation plans](#mitigation-plans)** — who mitigates what, shown during the fight.
+- **[BiS planner and tracker](#bis-gearsets)** — your best in slot sets, per job, and what is still missing.
+- **[Opener practice](#opener-practice)** — learn your opener before the pull.
 
-No more logging, uploading and waiting for the end of the session to check: these answers, and more, are ready the
-moment it happens, without alt-tabbing, and a [**chat summary**](#chat-summary) after each pull even saves you from
-opening a window. An [**opener practice**](#opener-practice) is included too.
+All in one clean, standalone plugin, so you get the info you need on the go, in the same place, inside the game. No more
+logging, uploading and waiting for the end of the session to check: the answers are ready the moment it happens,
+without alt-tabbing.
 
 > We do not reinvent the wheel, we polish it!
 
@@ -74,11 +77,24 @@ Game data (actions, bosses, debuffs) stays in your game client's language.
 
 ## Main window
 
-`/raidcompanion` opens the main window, with three tabs: **Live**, **History** and **Progression**.
+`/raidcompanion` opens the main window, with three tabs:
 
-The first time, a **welcome window** goes through what the plugin does, a page per part of it
-(`/raidcompanion welcome` shows it again); its points light up under the mouse, and on its last page the motes gather
-into the plugin's name. The plugin is animated: windows fade in and their sections appear one after the other, a light
+- **[Live](#live)** — the fight in progress or just ended: DPS meter, your gameplay, the party, deaths and failed
+  mechanics. Its buttons also open the [mitigation plans](#mitigation-plans) and the [BiS gearsets](#bis-gearsets).
+- **[History](#history)** — every pull saved, to look back at it in detail.
+- **[Progression](#progression)** — your prog on a fight: best pull, what wiped the party most, how far each pull got.
+
+The camera in its title bar takes a [screenshot](#screenshots) of the view shown. Around it: the
+[chat summary](#chat-summary) after each pull, the [opener practice](#opener-practice), the [commands](#commands) and
+the [settings](#settings).
+
+The first time, a **welcome window** goes through what the plugin does (`/raidcompanion welcome` shows it again).
+
+<details>
+<summary><b>Animations</b></summary>
+
+The plugin is animated: the welcome window's points light up under the mouse and on its last page the motes gather into
+the plugin's name, windows fade in and their sections appear one after the other, a light
 follows the mouse on the buttons and a ripple leaves the point clicked, the selected tab glides, the cards' figures
 roll, a new theme sweeps across the windows, tooltips unroll, a check is traced in its box, a slider leaves a trail, a
 text field's underline spreads when you click in it, a refused entry shakes in red, a search makes the rows left out
@@ -101,6 +117,8 @@ press, chains the actions done, and an opener done without a mistake sends a lig
 (and fades out when it closes by itself); a BiS set shows a gauge of its progress, a piece obtained drops into its
 row, and the row under the mouse lifts.
 The animations, the theme's ambience and the game's weather can each be turned off in Settings > Appearance.
+
+</details>
 
 ### Live
 
@@ -133,7 +151,8 @@ During the fight, two minimalist displays keep your UI clean:
   restarted, combo timer ran out, and job errors: Paladin and Warrior buffs that ran out unused, Warrior actions used without Surging Tempest, Dark Knight Delirium combo broken, Gunbreaker Gnashing Fang or Reign of Beasts combo broken or continuation lost, unbroken The Blackest Night, Paladin Royal Authority replacing an unfinished Atonement combo, Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Warrior Infuriate over Nascent Chaos; Ninja buffs run out (Higi, Ten Chi Jin, Bunshin, Kassatsu, Shadow Walker, Meisui, Raiju Ready...), Rabbit Medium, Hyoton, a weak ninjutsu under Kassatsu, Aeolian Edge with no Kazematoi; Reaper hits without Death's Design, Soul Reaver or Executioner lost or overwritten, the Gibbet / Gallows not enhanced used or their enhancement run out, Arcane Circle without Immortal Sacrifice, Communio too early or missed; Monk Rumination and Perfect Balance run out, weaponskill of the wrong form, a GCD without damage under Perfect Balance or Riddle of Fire, Formless Fist overwritten, a Nadi opened twice, Celestial Revolution; Dragoon Draconian Fire lost, ready buffs run out, Life of the Dragon without Stardiver, Life Surge on a weak weaponskill or run out; Samurai, Viper, Dancer, Machinist, Bard, Black Mage, Summoner, Red Mage and Pictomancer procs and buffs run out or lost (Meikyo Shisui, the venoms, the Dancer procs, Reassembled, Hawk's Eye, Thunderhead, Verfire Ready, Hyperphantasia...) and their misuses (Meikyo Shisui on a combo starter, Devilment outside Technical Finish, Reassemble on a weak weaponskill, Verthunder with Verfire Ready up, a short spell under Dualcast, a portrait lost...); healer procs run out (Sacred Sight, Divine Grace, Impact Imminent, Zoe, Divining), Rhizomata with full Addersgall, Stellar Detonation too early, a card lost to a new draw; Swiftcast run out (casters and healers); True North with no positional, Second Wind at full HP), **DoT uptime**, **overheal** (healers) and **tank swaps** (tanks: who had the
   boss, and why the swap happened).
 - **Party** — every player's DPS, rDPS, damage %, crit, direct hit, crit direct hit and deaths, sortable by DPS or rDPS. Hover an rDPS
-  value to see what the player gave to / received from buffs.
+  value to see what the player gave to / received from buffs. Under the table, the share of the DPS and rDPS of each role
+  (tanks, healers, DPS, and the Limit Break).
 - **Deaths** — every death of the party with its cause (the hit that took the last HP, a debuff running out, a fall
   from the arena); hover a death for the last hits taken before it, the vulnerabilities on the player and the mitigation up (on the party, and on the player).
 - **Failed mechanics** — each penalty debuff an enemy action put on a party member (Vulnerability Up, Damage Down,
@@ -222,14 +241,17 @@ can compare your damage stats between two pulls. In the settings you choose the 
   DoT uptime (each time a DoT stayed off the boss), overheal (per heal action and HoT), tank swaps and your mitigation.
   Every section of Live and History folds with a click on the **dash** before its title (a **plus** shows it again; the graph included).
   History also shows your **rotation**: a timeline of your GCDs and oGCDs (and potions) in the pull, the 30 s before it included
-  (shaded), scrolled with the wheel and zoomed with Ctrl + wheel; hover an icon for its action, time and target (who or what it landed on, and how many more).
+  (shaded), scrolled with the wheel and zoomed with Ctrl + wheel; hover an icon for its action, time and target (who or what it landed on, and how many more). Under it, an **Additional report** lists the resources
+  left unused when the pull ended (gauge, charges of the actions you used, procs still up, cooldowns of 20 s or more ready).
   History also shows the **DPS lost to Damage Down and to Weakness / Brink of Death** after a raise (*experimental*, estimated from
   your damage while each debuff was on, with each one listed).
 - **Mitigation** — for each party member, every mitigation and defensive buff used, with the time of each use
   (GCD shields left out).
 - **Timeline** — along the pull, one lane each for what you tick: deaths, tank swaps, failed mechanics and mitigation
   (one lane per player, by the icon of each action). Hover a mark for its detail. **Zoom** with Ctrl + wheel or the
-  buttons under it; zoomed in, the wheel or a drag moves along the pull.
+  buttons under it; zoomed in, the wheel or a drag moves along the pull. In an ultimate, a line marks where each phase
+  starts, with its name at the bottom (fainter for a transition). The full screen button under it opens it as wide as
+  the screen, in a window as tall as its lanes, with bigger icons (Esc closes it).
 - **Casts & debuffs** — next to the timeline, a table of every cast started by the enemies and every debuff put on a
   party member: when it was applied, on whom, by whom, when it ran out and how long it lasted. The enemies' attacks with
   no cast bar that hurt the party (an instant raidwide, adds fed to the boss...) are in it too, marked *instant*;
@@ -499,7 +521,7 @@ macros keep working.
 | **Display** | **Language** (English, French, German or Al Bhed; Auto follows Dalamud's language), compact meter (columns, header, background opacity), the rolling window of the DPS graphs, the **lines of Personal**, **cards shown** in Live and History (GCD uptime card off by default), Limit Break in party DPS, **hide player names** (made-up names in every window, for screenshots) |
 | **DPS in server bar** | Presets (renamable, switchable with `/raidcompanion preset N`), metric, number format (`12345` / `12,345` / `12.3k`), bar elements and their order, separator, **bar preview** (placeholder values for 10 s), auto-hide, colors |
 | **Chat summary** | Pull summary on/off, in dungeons, at the end of each ultimate phase, each party death as it happens (optionally with the overkill), values shown, comparison with your best kill, **preview in chat** |
-| **Appearance** | Theme presets (Midnight, Crimson, Emerald, Aether, Slate, Frost), saved custom themes (renamable), themes shared with a code, background opacity, **glass effect** on any theme (frosted see-through windows with the game blurred behind them, blur strength adjustable, a dark outline around the grey text so it stays readable; Midnight with the glass effect for a new install), **animations** on or off, the theme's ambience and the game's weather, faint moving backgrounds behind some views (a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice, a grid of hexagons fading from the right side in Settings), the welcome window again, custom colors, preview |
+| **Appearance** | Theme presets (Midnight, Crimson, Emerald, Aether, Slate, Frost), saved custom themes (renamable), themes shared with a code, background opacity, **glass effect** on any theme (frosted see-through windows with the game blurred behind them, blur strength and darkening adjustable, a dark outline around the grey text so it stays readable; Midnight with the glass effect for a new install), **animations** on or off, the theme's ambience and the game's weather, faint moving backgrounds behind some views (a glow in a corner in Live, a corridor of grids in Progression, a hive in Mitigation plans, BiS gearsets, the opener editor and practice, a grid of hexagons fading from the right side in Settings), the welcome window again, custom colors, preview |
 | **Pulls history** | Record only in duties, **kinds of content recorded** (ultimates, savage, extremes, criterion, raids, trials, dungeons, other), minimum pull length, history size, tankbuster vulnerabilities ignored |
 | **DPS check** (WIP) | Boss HP, enrage time and minimum party DPS per fight; ultimate phases with each phase's HP, enrage and required DPS; other zones / encounters |
 
@@ -569,7 +591,7 @@ built in, shown greyed until you enter your own). The combined HP of each phase'
 time the phase is reached and shown in the DPS check tab with the required DPS (it can be overridden by hand).
 
 Supported so far: **The Epic of Alexander — P1 (Living Liquid), Limit Cut (transition), P2 (Brute Justice & Cruise
-Chaser), P3 (Alexander Prime), Intermission (transition) and P4 (Perfect Alexander)**; **The Unending Coil of Bahamut —
+Chaser), P3 (Alexander Prime) and P4 (Perfect Alexander)**; **The Unending Coil of Bahamut —
 P1 (Twintania), P2 (Nael deus Darnus), P3 (Bahamut Prime), P4 (Twintania & Nael deus Darnus) and P5 (Golden Bahamut)**,
 with a transition between them; **The Weapon's Refrain — P1 (Garuda), P2 (Ifrit), P3 (Titan), Intermission (Lahabrea)
 and P4 (The Ultima Weapon)**; **Dragonsong's Reprise — P1 (Ser Adelphel & Ser Grinnaux), P2 (King Thordan), P3
