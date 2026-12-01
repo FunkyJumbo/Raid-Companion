@@ -374,7 +374,7 @@ column per position, the skills shown by their icon. Open them with **Mitigation
 in a compact pop-up to keep on screen during the fight.
 
 <p align="center">
-  <img src="docs/images/mitigation-plan.webp" width="820" alt="A mitigation plan for The Epic of Alexander shown in its pop-up: the casts of P1 with their time, the mitigation icons of each position from MT to the Extra column, your column highlighted and the cast in progress lit"><br>
+  <img src="docs/images/mitigation-plan-popup.webp" width="820" alt="A mitigation plan for The Epic of Alexander shown in its pop-up: the casts of P1 with their time, the mitigation icons of each position from MT to the Extra column, your column highlighted and the cast in progress lit"><br>
   <sub>A TEA plan in its pop-up: each cast with the mitigation of every position, your column highlighted and the current cast lit.</sub>
 </p>
 
