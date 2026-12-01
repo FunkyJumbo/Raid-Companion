@@ -261,7 +261,8 @@ and the opener editor, or **Screenshot** in the right click menu of the compact 
 Learn your opener before the pull, and keep it on screen during it. `/raidcompanion opener`, or *Opener practice* in
 the Live tab. In it:
 
-- **Every job's openers**, imported from [The Balance](https://www.thebalanceffxiv.com/) (several for some jobs), with
+- **Every job's level 100 openers**, imported from [The Balance](https://www.thebalanceffxiv.com/) (several for some
+  jobs), with
   **The Balance's notes**.
 - **The practice** — start the timer, an in-game `/countdown` or just your first action, then play: each action is
   checked off as you press it, a wrong one is shown, and the run ends with its time and mistakes.
@@ -282,24 +283,6 @@ the Live tab. In it:
   <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, the background opacity and Close"><br>
   <sub><b>Compact mode</b>: only the opener track, to keep it on screen during a fight.</sub>
 </p>
-
-<details>
-<summary><b>More about the opener practice</b></summary>
-
-Every job has The Balance's level 100 openers (several for some jobs, e.g. 6 for Monk, 3 for Bard and Red Mage).
-GCDs are the big boxes on the track, oGCDs the small ones above; the oGCDs of a weave window can come in any order.
-A wrong action flashes the expected box in red, a GCD used before its oGCDs marks them missed. Each GCD shows the time
-it was used, and the run ends with the total time, mistakes and missed actions. The pre-pull actions and the tincture
-can each be left out. **Auto close** closes the window 3 s after the opener is done, or a chosen time (40 s by default)
-after its first action. After a wipe the opener starts over, and **Auto reopen** opens the window again (when it was
-open during the pull), ready for the next pull of a prog. Stretch the window sideways to fit a long opener on fewer rows. **Compact** switches to a small
-pop-up with only the icons, Start / Reset, **Full view**, the size, **Pre-pull**, **Tincture**, the **countdown** (5 to 16 s, /countdown on or off),
-**Auto close**, **Auto reopen**, the background opacity (the border fades with it) and **Close**; right click it for the countdown length and the auto close delay.
-Before the pull, a line tells whether you are ready (out of combat, full MP, the opener's cooldowns and tincture back
-up) or what is still on cooldown. **Start** launches the in-game `/countdown` (option, 5 to 16 s), or a countdown in the window
-when in combat, where the game refuses it.
-
-</details>
 
 ### Opener editor
 
