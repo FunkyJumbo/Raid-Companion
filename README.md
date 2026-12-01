@@ -345,6 +345,26 @@ you play.
 - **Sets in item tooltips**: the game's item tooltip names, under the item's name, the sets holding it (every job), with
   how many of it when more than one (materia).
 
+<details>
+<summary><b>Screenshots</b></summary>
+
+<p align="center">
+  <img src="docs/images/bis-editor.png" width="720" alt="The BiS set editor on Pictomancer: the name and max item level, each slot with its item, materia and stats, and the searchable list of head pieces open with the tooltip of one of them"><br>
+  <sub>The editor: the searchable list of what the job can wear in a slot, with the tooltip of an item and its meld cap.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/bis-shop.png" width="720" alt="A game shop list where the Grand Champion's Coat of Aiming, a piece of the tracked set still missing, is lit in gold"><br>
+  <sub>In a shop, the piece of your set you still lack is lit in gold.</sub>
+</p>
+
+<p align="center">
+  <img src="docs/images/bis-tooltip.png" width="460" alt="The game's tooltip of the Grand Champion's Coat of Casting, naming under the item's name the set that holds it"><br>
+  <sub>The game's item tooltip names the sets holding the item.</sub>
+</p>
+
+</details>
+
 <br>
 
 ## Mitigation plans
