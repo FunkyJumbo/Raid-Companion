@@ -262,8 +262,7 @@ Learn your opener before the pull, and keep it on screen during it. `/raidcompan
 the Live tab. In it:
 
 - **Every job's level 100 openers**, imported from [The Balance](https://www.thebalanceffxiv.com/) (several for some
-  jobs), with
-  **The Balance's notes**.
+  jobs), with **The Balance's notes**.
 - **The practice** — start the timer, an in-game `/countdown` or just your first action, then play: each action is
   checked off as you press it, a wrong one is shown, and the run ends with its time and mistakes.
 - **Pre-pull and tincture** — part of the opener, each can be left out; before the pull, a line tells whether you are
