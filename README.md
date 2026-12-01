@@ -278,12 +278,12 @@ the Live tab. In it:
   striking dummy, and share it with a code.
 
 <p align="center">
-  <img src="docs/images/opener.png" width="820" alt="The opener practice window with the Black Mage standard 5+7 opener: Start, Reset, countdown, pre-pull, tincture, /countdown and auto close options, the opener track with GCDs and oGCDs, the next action, the ready check and The Balance's notes"><br>
+  <img src="docs/images/opener.webp" width="820" alt="The opener practice window with the Black Mage standard 5+7 opener: Start, Reset, countdown, pre-pull, tincture, /countdown, auto close and auto reopen options, the background opacity, the opener track with GCDs and oGCDs, the next action, the ready check and The Balance's notes"><br>
   <sub>The Black Mage standard opener, ready to start, with The Balance's notes.</sub>
 </p>
 
 <p align="center">
-  <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, the background opacity and Close"><br>
+  <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, Auto reopen, the background opacity and Close"><br>
   <sub><b>Compact mode</b>: only the opener track, to keep it on screen during a fight.</sub>
 </p>
 
