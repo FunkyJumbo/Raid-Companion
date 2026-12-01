@@ -258,16 +258,25 @@ and the opener editor, or **Screenshot** in the right click menu of the compact 
 
 ## Opener practice
 
+Learn your opener before the pull, and keep it on screen during it. `/raidcompanion opener`, or *Opener practice* in
+the Live tab. In it:
+
+- **Every job's openers**, imported from [The Balance](https://www.thebalanceffxiv.com/) (several for some jobs), with
+  **The Balance's notes**.
+- **The practice** — start the timer, an in-game `/countdown` or just your first action, then play: each action is
+  checked off as you press it, a wrong one is shown, and the run ends with its time and mistakes.
+- **Pre-pull and tincture** — part of the opener, each can be left out; before the pull, a line tells whether you are
+  ready (full MP, cooldowns and tincture back up).
+- **Compact mode** — only the opener track, in a small pop-up to keep during a fight.
+- **Auto close and auto reopen** — the window fades out after the opener and comes back after a wipe, ready for the
+  next pull.
+- **[Opener editor](#opener-editor)** — make your own openers or change a copy of a built-in one, record one on a
+  striking dummy, and share it with a code.
+
 <p align="center">
   <img src="docs/images/opener.png" width="820" alt="The opener practice window with the Black Mage standard 5+7 opener: Start, Reset, countdown, pre-pull, tincture, /countdown and auto close options, the opener track with GCDs and oGCDs, the next action, the ready check and The Balance's notes"><br>
   <sub>The Black Mage standard opener, ready to start, with The Balance's notes.</sub>
 </p>
-
-Imported from [The Balance](https://www.thebalanceffxiv.com/): practice any opener of any job. Start the timer (or an
-in-game `/countdown`, or just your first action), then play: the window follows the opener as you press your keys and
-tells whether each action was the right one. A **compact** mode and an **auto close** option let it fade out by itself
-when you use it during a fight. The Balance's notes are there too if you need them. `/raidcompanion opener`, or *Opener
-practice* in the Live tab.
 
 <p align="center">
   <img src="docs/images/opener-compact.png" width="820" alt="The opener practice in compact mode: only the opener track, with Start, Full view, the size, Pre-pull, Tincture, the countdown, Auto close, the background opacity and Close"><br>
