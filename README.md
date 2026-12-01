@@ -130,6 +130,10 @@ or overwritten, a resource or charge wasted, an action spent at the wrong time (
 skill...). Every job has its own checks, and each mistake is listed with when it happened and what was expected, so
 you know what to work on.
 
+> [!NOTE]
+> Rotation errors were just added and are being checked job by job: some errors may be reported wrongly, or missed,
+> until each job is fully validated.
+
 </details>
 
 <a id="server-bar-entry"></a>
