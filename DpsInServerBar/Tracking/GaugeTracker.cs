@@ -4,6 +4,7 @@ using System.Linq;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.JobGauge.Types;
 using Dalamud.Plugin.Services;
+using FFXIVClientStructs.FFXIV.Client.Game;
 
 namespace DpsInServerBar.Tracking;
 
@@ -13,6 +14,22 @@ namespace DpsInServerBar.Tracking;
 /// <param name="Count">Number of times it overcapped.</param>
 /// <param name="Actions">Actions that overcapped, most first, e.g. "Souleater ×2"; empty for time-based gauges.</param>
 public sealed record GaugeWaste(string Resource, int Max, double Wasted, int Count, string Actions);
+
+/// <summary>What kind of resource was left unused when the fight ended.</summary>
+public enum LeftoverKind
+{
+    Gauge,
+    Charges,
+    Proc,
+    Cooldown,
+}
+
+/// <summary>A resource left unused when the fight ended: some gauge, charges of an action, a proc still up, a cooldown ready.</summary>
+/// <param name="Resource">Gauge name, e.g. "Blood"; empty for the others.</param>
+/// <param name="ActionId">The action (charges, cooldown) or the action shown for the proc; 0 for a gauge.</param>
+/// <param name="Value">Gauge or charges left, a proc's stacks (0 without stacks), 1 for a cooldown.</param>
+/// <param name="StatusId">The proc's status, 0 for the others.</param>
+public sealed record LeftoverResource(LeftoverKind Kind, string Resource, uint ActionId, int Value, int Max, ushort StatusId = 0);
 
 /// <summary>
 /// Measures the job gauge you lose by overcapping. Gauges filled by actions: the gain of each action is learned
@@ -41,6 +58,13 @@ public sealed class GaugeTracker
     private int publishedRevision = -1;
     private IReadOnlyList<GaugeWaste> published = [];
 
+    // Actions used in the fight (for their charges left), and what was left the last time it was read in combat.
+    private readonly HashSet<uint> usedActions = [];
+    private readonly Dictionary<uint, ushort> maxCharges = new();
+    private readonly Dictionary<uint, bool> longCooldowns = new();
+    private List<LeftoverResource> leftovers = [];
+    private DateTime leftoversReadUtc;
+
     public GaugeTracker(IJobGauges gauges, IObjectTable objectTable, CombatClock combat, IDataManager dataManager)
     {
         this.gauges = gauges;
@@ -68,17 +92,32 @@ public sealed class GaugeTracker
         }
     }
 
+    /// <summary>Resources left unused at the end of the fight in progress, or of the last one (read in combat).</summary>
+    public IReadOnlyList<LeftoverResource> Leftovers => leftovers;
+
     /// <summary>One of your actions landed (from the action effect hook).</summary>
     public void OnActionUsed(uint actionId)
     {
         if (!combat.InCombat)
             return;
 
+        usedActions.Add(actionId);
+
         var now = DateTime.UtcNow;
         foreach (var state in states.Values)
         {
-            if (state.Def.RegenSeconds is null && !state.Def.OnCrit && state.Last is { } value)
-                state.Pending.Add(new PendingAction(actionId, now, value));
+            if (state.Def.RegenSeconds is not null || state.Def.OnCrit || state.Last is not { } value)
+                continue;
+            if (state.Def.Gains is { } fixedGains)
+            {
+                if (!fixedGains.ContainsKey(actionId))
+                    continue;
+                // The gauge already rose for this action: judged on the value before.
+                if (now - state.ChangedUtc < AttributionWindow && value > state.Before)
+                    value = state.Before;
+            }
+
+            state.Pending.Add(new PendingAction(actionId, now, value));
         }
     }
 
@@ -187,6 +226,75 @@ public sealed class GaugeTracker
 
             state.Last = value;
         }
+
+        // Twice a second is enough: the last read before combat ends is what was left.
+        if (now - leftoversReadUtc >= TimeSpan.FromSeconds(0.5) && !player.IsDead)
+        {
+            leftoversReadUtc = now;
+            ReadLeftovers(player);
+        }
+    }
+
+    private unsafe void ReadLeftovers(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        var list = states.Values.Where(s => s.Last is > 0)
+                         .Select(s => new LeftoverResource(LeftoverKind.Gauge, s.Def.Name, 0, s.Last!.Value, s.Def.Max)).ToList();
+
+        // Procs: the job's buffs that should be spent, still on you.
+        if (BuffExpiry.Jobs.TryGetValue(player.ClassJob.RowId, out var buffs))
+        {
+            foreach (var status in player.StatusList)
+            {
+                if (status.SourceId != player.EntityId)
+                    continue;
+                foreach (var buff in buffs)
+                {
+                    if (buff.StatusId != status.StatusId)
+                        continue;
+                    list.Add(new LeftoverResource(LeftoverKind.Proc, string.Empty, buff.ShownAction, buff.Charged ? status.Param : 0, 0,
+                                                  buff.StatusId));
+                    break;
+                }
+            }
+        }
+
+        // Charges left, and cooldowns (20 s or more) ready, of the actions used in the fight.
+        var manager = ActionManager.Instance();
+        if (manager != null)
+        {
+            foreach (var id in usedActions)
+            {
+                if (!maxCharges.TryGetValue(id, out var max))
+                    maxCharges[id] = max = ActionManager.GetMaxCharges(id, player.Level);
+                if (max > 1)
+                {
+                    var charges = (int)manager->GetCurrentCharges(id);
+                    if (charges > 0)
+                        list.Add(new LeftoverResource(LeftoverKind.Charges, string.Empty, id, charges, max));
+                }
+                else if (IsLongCooldown(id) && manager->IsActionOffCooldown(ActionType.Action, id))
+                {
+                    list.Add(new LeftoverResource(LeftoverKind.Cooldown, string.Empty, id, 1, 1));
+                }
+            }
+        }
+
+        leftovers = list;
+    }
+
+    // Sprint is left out: it is not a resource of the job.
+    private const uint Sprint = 3;
+
+    private bool IsLongCooldown(uint actionId)
+    {
+        if (!longCooldowns.TryGetValue(actionId, out var longCd))
+        {
+            longCd = actionId != Sprint && dataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().TryGetRow(actionId, out var row)
+                     && row.IsPlayerAction && !row.IsPvP && row.Recast100ms >= 200;
+            longCooldowns[actionId] = longCd;
+        }
+
+        return longCd;
     }
 
     private void TrackTimeAtCap(ResourceState state, int value, double regen, double dt, bool dead)
@@ -229,10 +337,18 @@ public sealed class GaugeTracker
                 continue;
 
             state.Pending.RemoveAt(i);
-            if (!learned.TryGetValue((job, state.Def.Name, pending.ActionId), out var gains) || gains.Count == 0)
-                continue; // gain not known yet
+            int expected;
+            if (state.Def.Gains is { } fixedGains)
+            {
+                expected = fixedGains[pending.ActionId];
+            }
+            else
+            {
+                if (!learned.TryGetValue((job, state.Def.Name, pending.ActionId), out var gains) || gains.Count == 0)
+                    continue; // gain not known yet
+                expected = gains.GroupBy(g => g).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key;
+            }
 
-            var expected = gains.GroupBy(g => g).OrderByDescending(g => g.Count()).ThenByDescending(g => g.Key).First().Key;
             var overflow = pending.ValueAtUse + expected - state.Def.Max;
             if (overflow <= 0 || pending.Gain >= expected)
                 continue;
@@ -268,6 +384,10 @@ public sealed class GaugeTracker
     {
         job = newJob;
         states.Clear();
+        usedActions.Clear();
+        maxCharges.Clear();
+        longCooldowns.Clear();
+        leftovers = [];
         foreach (var def in Definitions(newJob))
             states[def.Name] = new ResourceState(def);
         revision++;
@@ -297,7 +417,7 @@ public sealed class GaugeTracker
                   new(UI.GameNames.Status(RaijuReady, "Raiju Ready"), 3, _ => StatusStacks(RaijuReady))],
         "SAM" => [new(Loc.T("Kenki"), 100, g => g.Get<SAMGauge>().Kenki), new(Loc.T("Meditation"), 3, g => g.Get<SAMGauge>().MeditationStacks)],
         "DNC" => [new(Loc.T("Esprit"), 100, g => g.Get<DNCGauge>().Esprit)],
-        "SMN" => [new(Loc.T("Aetherflow"), 2, g => g.Get<SMNGauge>().AetherflowStacks)],
+        "SMN" => [new(Loc.T("Aetherflow"), 2, g => g.Get<SMNGauge>().AetherflowStacks, Gains: AetherflowGains)],
         "RPR" => [new(Loc.T("Soul"), 100, g => g.Get<RPRGauge>().Soul), new(Loc.T("Shroud"), 100, g => g.Get<RPRGauge>().Shroud)],
         "VPR" => [new(Loc.T("Rattling Coils"), 3, g => g.Get<VPRGauge>().RattlingCoilStacks), new(Loc.T("Serpent Offerings"), 100, g => g.Get<VPRGauge>().SerpentOffering)],
         "MCH" => [new(Loc.T("Heat"), 100, g => g.Get<MCHGauge>().Heat), new(Loc.T("Battery"), 100, g => g.Get<MCHGauge>().Battery)],
@@ -311,6 +431,9 @@ public sealed class GaugeTracker
     };
 
     private const uint RaijuReady = 2690;
+
+    // Summoner: Energy Drain and Energy Siphon, two stacks each.
+    private static readonly Dictionary<uint, int> AetherflowGains = new() { [16508] = 2, [16510] = 2 };
 
     // Stacks of one of your statuses (0 when it is not on you): stacks kept as a status rather than on the gauge.
     private static int StatusStacks(uint statusId)
@@ -326,7 +449,10 @@ public sealed class GaugeTracker
         return 0;
     }
 
-    private sealed record ResourceDef(string Name, int Max, Func<IJobGauges, int> Read, double? RegenSeconds = null, bool OnCrit = false);
+    // Gains: the only actions filling the gauge and what each gives, for a gauge whose rise can show before the action
+    // is seen (then credited to the action before it): nothing learned, and the value before that rise is the one used.
+    private sealed record ResourceDef(string Name, int Max, Func<IJobGauges, int> Read, double? RegenSeconds = null, bool OnCrit = false,
+                                      IReadOnlyDictionary<uint, int>? Gains = null);
 
     private sealed class ResourceState(ResourceDef def)
     {

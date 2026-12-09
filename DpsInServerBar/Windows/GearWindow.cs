@@ -63,8 +63,17 @@ public sealed class GearWindow : Window
         var current = GearCatalog.CurrentJob();
         if (current.Length > 0)
             job = current;
-        IsOpen = true;
-        BringToFront();
+        plugin.ShowTab(MainWindow.GearTab);
+    }
+
+    /// <summary>The content in the main window's BiS tab (its blur and backdrop are the main window's).</summary>
+    /// <summary>Width of the buttons' line, Light up box included (from the left of the view), on the last draw.</summary>
+    public float ToolbarWidth { get; private set; }
+
+    public void DrawTab()
+    {
+        contentRight = 0;
+        DrawBody();
     }
 
     public override void PreDraw()
@@ -151,6 +160,11 @@ public sealed class GearWindow : Window
         Theme.BlurBehind();
         Ambience.Draw();
         Backdrop.Draw(Backdrop.Kind.Hive);
+        DrawBody();
+    }
+
+    private void DrawBody()
+    {
         if (job.Length == 0)
             job = GearCatalog.CurrentJob() is { Length: > 0 } current ? current : GearCatalog.Jobs.FirstOrDefault().Abbreviation ?? string.Empty;
 
@@ -315,7 +329,10 @@ public sealed class GearWindow : Window
         var checkWidth = ImGui.CalcTextSize(label).X + ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X;
         contentRight = Math.Max(contentRight, ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + Theme.Px(24) + checkWidth);
         var highlight = Config.GearHighlight;
-        ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - ImGui.CalcTextSize(label).X - ImGui.GetFrameHeight() - ImGui.GetStyle().ItemInnerSpacing.X);
+        // At the right, but never over the buttons before it (Edit).
+        var afterButtons = ImGui.GetItemRectMax().X - ImGui.GetWindowPos().X + Theme.Px(24);
+        ToolbarWidth = afterButtons + checkWidth;
+        ImGui.SameLine(Math.Max(afterButtons, ImGui.GetWindowContentRegionMax().X - checkWidth));
         if (Theme.Checkbox(label, ref highlight))
         {
             Config.GearHighlight = highlight;

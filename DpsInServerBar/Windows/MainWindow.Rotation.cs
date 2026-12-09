@@ -55,6 +55,53 @@ public sealed partial class MainWindow
             return;
 
         DrawRotation(pull);
+        DrawLeftovers(pull);
+        ImGui.TreePop();
+    }
+
+    // Additional report: the gauge and charges left unused when the pull ended.
+    private static void DrawLeftovers(PullRecord pull)
+    {
+        if (!ImGui.TreeNodeEx(Loc.T("Additional report###protationreport"), ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap))
+            return;
+
+        if (pull.Leftovers is not { } left)
+        {
+            Theme.Hint(Loc.T("Not recorded for this pull."));
+        }
+        else if (left.Count == 0)
+        {
+            ImGui.TextColored(Theme.Good, Loc.T("No resource left unused at the end of the fight."));
+        }
+        else
+        {
+            ImGui.TextColored(Theme.TextMuted, Loc.T("Resources left unused at the end of the fight:"));
+            using var table = DetailTable("##protationleft", (Loc.T("Resource"), -2), (Loc.T("Kind"), 80), (Loc.T("Left"), 70));
+            if (table)
+            {
+                foreach (var r in left.OrderBy(r => r.Kind))
+                {
+                    ImGui.TableNextRow();
+                    Theme.RowHover();
+                    var (icon, name, kind, amount) = r.Kind switch
+                    {
+                        LeftoverKind.Charges => (ActionIcons.OfAction(r.ActionId), GameNames.Action(r.ActionId, $"#{r.ActionId}"),
+                                                 Loc.T("Charges"), $"{r.Value} / {r.Max}"),
+                        LeftoverKind.Proc => (ActionIcons.OfAction(r.ActionId), GameNames.Status(r.StatusId, $"#{r.StatusId}"),
+                                              Loc.T("Proc"), r.Value > 0 ? $"×{r.Value}" : Loc.T("up")),
+                        LeftoverKind.Cooldown => (ActionIcons.OfAction(r.ActionId), GameNames.Action(r.ActionId, $"#{r.ActionId}"),
+                                                  Loc.T("Cooldown"), Loc.T("ready")),
+                        _ => (ActionIcons.OfGauge(r.Resource), r.Resource, Loc.T("Gauge"), $"{r.Value} / {r.Max}"),
+                    };
+                    IconCell(icon, name);
+                    ImGui.TableNextColumn();
+                    ImGui.TextColored(Theme.TextMuted, kind);
+                    ImGui.TableNextColumn();
+                    ImGui.TextColored(Theme.Warn, amount);
+                }
+            }
+        }
+
         ImGui.TreePop();
     }
 

@@ -48,6 +48,34 @@ public sealed class PullHistory
     /// <summary>Most recent first.</summary>
     public IReadOnlyList<PullRecord> Pulls => pulls;
 
+    /// <summary>The pulls listed in the history: all but the trash mobs of the dungeons. Most recent first.</summary>
+    public IReadOnlyList<PullRecord> Shown
+    {
+        get
+        {
+            if (shownRevision != Revision || shown is null)
+            {
+                shown = pulls.Where(p => !p.Trash).ToList();
+                shownRevision = Revision;
+            }
+
+            return shown;
+        }
+    }
+
+    private List<PullRecord>? shown;
+    private int shownRevision = -1;
+
+    /// <summary>The trash pulls of the same dungeon run fought since the previous boss, before the given boss pull.</summary>
+    public List<PullRecord> TrashBefore(PullRecord boss)
+    {
+        if (boss.Trash || boss.InstanceRun is not { } run)
+            return [];
+        var previousBoss = pulls.Where(p => !p.Trash && p.InstanceRun == run && p.StartUtc < boss.StartUtc)
+                                .Select(p => p.StartUtc).DefaultIfEmpty(DateTime.MinValue).Max();
+        return pulls.Where(p => p.Trash && p.InstanceRun == run && p.StartUtc > previousBoss && p.StartUtc < boss.StartUtc).ToList();
+    }
+
     /// <summary>Incremented on every change, so windows can cache derived data.</summary>
     public int Revision { get; private set; }
 
@@ -69,6 +97,16 @@ public sealed class PullHistory
     {
         if (pulls.RemoveAll(p => p.Id == id) > 0)
             Forget(id);
+        Touch();
+    }
+
+    /// <summary>Deletes several pulls at once.</summary>
+    public void Remove(IReadOnlyCollection<Guid> remove)
+    {
+        var set = remove as ISet<Guid> ?? new HashSet<Guid>(remove);
+        foreach (var pull in pulls.Where(p => set.Contains(p.Id)))
+            Forget(pull.Id);
+        pulls.RemoveAll(p => set.Contains(p.Id));
         Touch();
     }
 
@@ -116,7 +154,7 @@ public sealed class PullHistory
     public double? BestOf(string title, Func<PullRecord, double?> metric, Guid exclude) =>
         string.IsNullOrEmpty(title)
             ? null
-            : pulls.Where(p => p.Id != exclude && p.Outcome == PullOutcome.Kill
+            : pulls.Where(p => p.Id != exclude && p.Outcome == PullOutcome.Kill && !p.Trash
                                && p.Title.Equals(title, StringComparison.OrdinalIgnoreCase))
                    .Select(metric)
                    .Where(v => v is > 0)
@@ -129,7 +167,7 @@ public sealed class PullHistory
     public PullRecord? BestFor(string title, Guid? exclude = null) =>
         string.IsNullOrEmpty(title)
             ? null
-            : pulls.Where(p => p.Id != exclude && p.Outcome == PullOutcome.Kill
+            : pulls.Where(p => p.Id != exclude && p.Outcome == PullOutcome.Kill && !p.Trash
                                && p.Title.Equals(title, StringComparison.OrdinalIgnoreCase) && p.YourDps > 0)
                    .MaxBy(p => p.YourDps);
 

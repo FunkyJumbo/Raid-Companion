@@ -55,6 +55,7 @@ public sealed class OpenerEditorWindow : Window
         plugin.OpenerTracker.ActionUsed += OnActionUsed;
         shot = new WindowShot(this);
         TitleBarButtons.Add(shot.TitleBarButton(() => Loc.T("Opener editor")));
+        TitleBarButtons.Add(shot.TallButton());
     }
 
     private readonly WindowShot shot;

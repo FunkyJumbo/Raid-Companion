@@ -73,9 +73,49 @@ public sealed class WindowShot
         Priority = -1,
     };
 
+    /// <summary>
+    /// A button in the window's title bar stretching it down to the bottom of the screen, as tall as its size limits
+    /// allow (a window as tall as its content stays so).
+    /// </summary>
+    public TitleBarButton TallButton() => new()
+    {
+        Icon = Dalamud.Interface.FontAwesomeIcon.ArrowsAltV,
+        IconOffset = new Vector2(2.5f, 1),
+        Click = button =>
+        {
+            if (button == ImGuiMouseButton.Left && stage == Stage.None)
+                tallPending = true;
+        },
+        ShowTooltip = () => Theme.Tooltip(Loc.T("Stretch the window down to the bottom of the screen.")),
+        Priority = -2,
+    };
+
+    // Stretching asked (applied in the next PreDraw), then let go the frame after. The window's place and size, from
+    // its last frame.
+    private bool tallPending, tallRelease;
+    private Vector2 lastPos, lastSize;
+
     /// <summary>Call at the end of the window's PreDraw: holds the window in place during the screenshot.</summary>
     public void PreDraw()
     {
+        if (tallRelease)
+        {
+            window.Size = null;
+            window.SizeCondition = ImGuiCond.FirstUseEver;
+            tallRelease = false;
+        }
+
+        if (tallPending && stage == Stage.None && lastSize.X > 0)
+        {
+            var screen = ImGui.GetMainViewport();
+            var bottom = screen.Pos.Y + screen.Size.Y - Theme.Px(8);
+            window.Size = new Vector2(lastSize.X, Math.Max(lastSize.Y, bottom - lastPos.Y)) / ImGuiHelpers.GlobalScale;
+            window.SizeCondition = ImGuiCond.Always;
+            tallPending = false;
+            tallRelease = true;
+            return;
+        }
+
         if (Holding)
         {
             var screen = ImGui.GetMainViewport();
@@ -126,6 +166,12 @@ public sealed class WindowShot
     /// <summary>Call at the start of the window's Draw (the window itself, not a child, must be the current one).</summary>
     public void Step()
     {
+        if (stage == Stage.None)
+        {
+            lastPos = ImGui.GetWindowPos();
+            lastSize = ImGui.GetWindowSize();
+        }
+
         if (stage is Stage.None or Stage.Restore)
             return;
 

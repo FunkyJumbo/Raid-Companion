@@ -51,6 +51,9 @@ public sealed class PullRecord
     /// <summary>Job gauge lost to overcapping, per gauge that overcapped.</summary>
     public List<GaugeWaste> GaugeWaste { get; set; } = [];
 
+    /// <summary>Gauge and charges left unused when the pull ended; null for older pulls.</summary>
+    public List<LeftoverResource>? Leftovers { get; set; }
+
     /// <summary>Your positional actions and whether each positional landed, oldest first.</summary>
     public List<PositionalUse> Positionals { get; set; } = [];
 
@@ -122,6 +125,9 @@ public sealed class PullRecord
 
     public string BossName { get; set; } = string.Empty;
 
+    /// <summary>A pull on trash mobs in a dungeon, not on a boss: hidden from the history, summed up under the next boss.</summary>
+    public bool Trash { get; set; }
+
     /// <summary>The last cast an enemy started before the pull ended: how far into the fight it went.</summary>
     public string LastBossCast { get; set; } = string.Empty;
 
@@ -149,6 +155,15 @@ public sealed class PullRecord
 
     /// <inheritdoc cref="YourDamageTimeline"/>
     public double[] PartyDamageTimeline { get; set; } = [];
+
+    /// <summary>
+    /// The rDPS at each whole second times the seconds elapsed: as cumulative as the damage timelines, for the same
+    /// curves (empty without rDPS, and for pulls recorded before it was kept).
+    /// </summary>
+    public double[] YourRdpsTimeline { get; set; } = [];
+
+    /// <inheritdoc cref="YourRdpsTimeline"/>
+    public double[] PartyRdpsTimeline { get; set; } = [];
 }
 
 public sealed class PullCombatant

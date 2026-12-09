@@ -57,10 +57,7 @@ public static class UltimateDefinitions
             // Enrage 4:35 from the phase start; the HP is read in game the first time.
             new("TEA:P3", "P3", "Alexander Prime", ["Alexander Prime"], BuiltInEnrage: 275),
 
-            // From Alexander Prime's death until Perfect Alexander is targetable (the cutscene).
-            new("TEA:INT", "Intermission", "Intermission (transition)", []),
-
-            // Perfect Alexander: starts when he becomes targetable. Enrage (Temporal Prison) not built in: entered in
+            // Perfect Alexander: starts when he becomes targetable (the cutscene after Alexander Prime is not a phase). Enrage (Temporal Prison) not built in: entered in
             // the settings, or "Use last wipe".
             new("TEA:P4", "P4", "Perfect Alexander", ["Perfect Alexander"]),
         ]),

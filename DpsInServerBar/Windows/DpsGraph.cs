@@ -38,6 +38,9 @@ public sealed class DpsGraph
     public bool ShowRolling { get; set; } = true;
     public bool ShowAverage { get; set; } = true;
 
+    /// <summary>The rDPS curves next to the DPS ones (when the pull has them).</summary>
+    public bool ShowRdps { get; set; }
+
     public void DrawOptions(int window)
     {
         var kind = ShowUptime ? 1 : 0;
@@ -67,6 +70,13 @@ public sealed class DpsGraph
         if (Theme.Checkbox(Loc.T("Encounter average"), ref average))
             ShowAverage = average;
 
+        ImGui.SameLine();
+        var rdps = ShowRdps;
+        if (Theme.Checkbox(Loc.T("rDPS"), ref rdps))
+            ShowRdps = rdps;
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(Loc.T("The rDPS curves too, for the pulls recorded with it."));
+
         ZoomHelp();
     }
 
@@ -75,6 +85,11 @@ public sealed class DpsGraph
         ImGui.SameLine();
         Theme.HelpMarker(Loc.T("Mouse wheel on the graph to zoom in on a moment, drag to move along the fight, double click to see the whole fight again."));
     }
+
+    // The axes' labels are not buttons: no light when hovered, no menu, no dragging them to the other side. The values
+    // axis cannot be dragged either (it fits the curves by itself).
+    private const ImPlotAxisFlags QuietAxis = ImPlotAxisFlags.NoHighlight | ImPlotAxisFlags.NoSideSwitch | ImPlotAxisFlags.NoMenus;
+    private const ImPlotAxisFlags FixedAxis = QuietAxis | ImPlotAxisFlags.Lock;
 
     /// <summary>
     /// The time axis: the whole fight, unless the graph was zoomed into (mouse wheel or drag while hovered); a double
@@ -91,18 +106,52 @@ public sealed class DpsGraph
                 Zoomed.Add(id);
         }
 
+        Lengths[id] = length;
         if (!Zoomed.Contains(id))
             ImPlot.SetupAxisLimits(ImAxis.X1, 0, length, ImPlotCond.Always);
+        else if (Panned.Remove(id, out var to))
+            ImPlot.SetupAxisLimits(ImAxis.X1, to.Min, to.Max, ImPlotCond.Always); // moved with the scrollbar under it
         ImPlot.SetupAxisLimitsConstraints(ImAxis.X1, 0, length);
+    }
+
+    // Per zoomable graph: the whole fight's length, the part shown (last frame), and where its scrollbar moved it.
+    private static readonly Dictionary<string, double> Lengths = new();
+    private static readonly Dictionary<string, (double Min, double Max)> Shown = new();
+    private static readonly Dictionary<string, (double Min, double Max)> Panned = new();
+
+    /// <summary>Zoomed in: a scrollbar under the graph (call after EndPlot), its thumb the part of the fight shown.</summary>
+    private static void DrawPan(string id)
+    {
+        if (!Zoomed.Contains(id) || !Lengths.TryGetValue(id, out var length) || !Shown.TryGetValue(id, out var shown))
+            return;
+        var span = shown.Max - shown.Min;
+        if (span >= length - 1e-6)
+            return;
+
+        var pos = ImGui.GetCursorScreenPos();
+        var width = ImGui.GetContentRegionAvail().X;
+        var start = PanBar.Draw($"{id}pan", pos, width, length, shown.Min, span);
+        if (Math.Abs(start - shown.Min) > 1e-9)
+            Panned[id] = (start, start + span);
     }
 
     /// <summary>Remembers whether the mouse is over the plot, for <see cref="SetupTimeAxis"/> next frame (call before EndPlot).</summary>
     private static void TrackHover(string id)
     {
+        var limits = ImPlot.GetPlotLimits();
+        Shown[id] = (limits.X.Min, limits.X.Max);
         if (ImPlot.IsPlotHovered())
             Hovered.Add(id);
         else
             Hovered.Remove(id);
+    }
+
+    /// <summary>The DPS curves of a cumulative timeline, and the rDPS ones when asked and given.</summary>
+    public void AddCurves(List<Series> series, string prefix, double[] cumulative, int window, double[]? rdpsCumulative)
+    {
+        AddCurves(series, prefix, cumulative, window);
+        if (ShowRdps && rdpsCumulative is { Length: > 1 })
+            AddCurves(series, $"{prefix} {Loc.T("rDPS")}", rdpsCumulative, window);
     }
 
     /// <summary>Adds the curves of one cumulative-damage timeline according to the current options.</summary>
@@ -122,7 +171,7 @@ public sealed class DpsGraph
     /// </summary>
     public static void DrawUptime(
         string id, IReadOnlyList<(string Label, float[] Available, float[] Active)> pulls, float height,
-        IReadOnlyList<GcdGap>? gaps = null, IReadOnlyList<PartyDeath>? deaths = null)
+        IReadOnlyList<GcdGap>? gaps = null, IReadOnlyList<PartyDeath>? deaths = null, IReadOnlyList<PhaseMark>? phases = null)
     {
         if (pulls.Count == 0 || pulls[0].Available.Length < 2)
         {
@@ -136,7 +185,7 @@ public sealed class DpsGraph
             return;
 
         // No vertical axis title: ImPlot draws it with glyphs the game font does not have. The ticks say "%".
-        ImPlot.SetupAxes(Loc.T("Time (s)"), string.Empty, ImPlotAxisFlags.None, ImPlotAxisFlags.NoLabel);
+        ImPlot.SetupAxes(Loc.T("Time (s)"), string.Empty, QuietAxis, ImPlotAxisFlags.NoLabel | FixedAxis);
         SetupLegendAbove();
         SetupTimeAxis(id, pulls.Max(p => p.Available.Length) - 1);
         // A little below 0, so that a curve at 0 is not hidden by the frame.
@@ -160,10 +209,19 @@ public sealed class DpsGraph
             DrawGaps(gaps);
 
         DrawDeaths(deaths);
+        DrawPhaseMarks(phases);
 
         TrackHover(id);
         ImPlot.EndPlot();
+        DrawPan(id);
     }
+
+    /// <summary>The phases reached in an ultimate pull, as marks on its graphs (already in place, no drop-in); null elsewhere.</summary>
+    public static List<PhaseMark>? PhaseMarksOf(PullRecord pull) =>
+        pull.PhaseStarts.Count == 0
+            ? null
+            : pull.PhaseStarts.Select(p => new PhaseMark(p.AtSeconds, Ultimates.UltimateDefinitions.Label(pull.TerritoryId, p.Number), -100f))
+                  .ToList();
 
     // Height of the GCD gap marks, near the bottom of the uptime graph.
     private const float GapLevel = 4;
@@ -278,8 +336,8 @@ public sealed class DpsGraph
             return null;
 
         var ultimate = phases is { Count: > 0 };
-        ImPlot.SetupAxes(xLabel, ultimate ? Loc.T("Phase (boss HP taken)") : Loc.T("Boss HP taken %"), ImPlotAxisFlags.None,
-                         ImPlotAxisFlags.NoLabel | (ultimate ? ImPlotAxisFlags.NoTickLabels : ImPlotAxisFlags.None));
+        ImPlot.SetupAxes(xLabel, ultimate ? Loc.T("Phase (boss HP taken)") : Loc.T("Boss HP taken %"), FixedAxis,
+                         ImPlotAxisFlags.NoLabel | FixedAxis | (ultimate ? ImPlotAxisFlags.NoTickLabels : ImPlotAxisFlags.None));
         SetupLegendAbove();
         var xMin = 0.0; // the graph starts from nothing done, at 0
         var xMax = Math.Max(xs.Max(), xMin + 1);
@@ -450,14 +508,15 @@ public sealed class DpsGraph
 
             // No vertical axis title: ImPlot draws it with glyphs the game font does not have. The vertical axis fits
             // the part of the fight shown, so it follows a zoom.
-            ImPlot.SetupAxes(Loc.T("Time (s)"), string.Empty, ImPlotAxisFlags.None,
-                             ImPlotAxisFlags.NoLabel | ImPlotAxisFlags.AutoFit | ImPlotAxisFlags.RangeFit);
+            ImPlot.SetupAxes(Loc.T("Time (s)"), string.Empty, QuietAxis,
+                             ImPlotAxisFlags.NoLabel | QuietAxis | ImPlotAxisFlags.AutoFit | ImPlotAxisFlags.RangeFit);
             SetupLegendAbove();
             SetupTimeAxis(id, longest - 1);
             DrawSeries(series, longest, threshold, deaths);
             DrawPhaseMarks(phases);
             TrackHover(id);
             ImPlot.EndPlot();
+            DrawPan(id);
         }
         finally
         {

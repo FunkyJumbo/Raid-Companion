@@ -159,11 +159,10 @@ public sealed partial class MainWindow
 
         var causes = progressionStats.Causes;
 
-        if (Theme.Section(Loc.T("Wiped by"), FontAwesomeIcon.Skull, "prog.wipes"))
+        if (Theme.Section(Loc.T("Wiped by"), FontAwesomeIcon.Skull, "prog.wipes", Loc.T("For each wipe, the most common cause of death in its last 20 seconds (or its first death). Needs the deaths of the party, recorded since this version.")))
         {
             var wipes = prog.Count(p => p.Outcome != PullOutcome.Kill);
             ImGui.TextColored(Theme.TextMuted, wipes == 1 ? Loc.T("1 pull without a kill") : Loc.F("{0} pulls without a kill",wipes));
-            Theme.HelpMarker(Loc.T("For each wipe, the most common cause of death in its last 20 seconds (or its first death). Needs the deaths of the party, recorded since this version."));
             if (causes.Count == 0)
             {
                 Theme.Hint(Loc.T("No wipe with recorded deaths yet."));

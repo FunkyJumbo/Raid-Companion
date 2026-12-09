@@ -14,8 +14,11 @@ public static class Ripple
     private const float Duration = 0.55f;
     private static readonly Dictionary<int, (Vector2 At, float Started)> Ripples = new();
 
-    /// <summary>After an ImGui item: starts a ripple when it was clicked, draws it while it lasts.</summary>
-    public static void OnItem(bool clicked)
+    /// <summary>
+    /// After an ImGui item: starts a ripple when it was clicked, draws it while it lasts, inside the item's rounded
+    /// shape (its corners rounded by <paramref name="rounding"/>, the frame rounding when null).
+    /// </summary>
+    public static void OnItem(bool clicked, float? rounding = null)
     {
         if (!Fx.Enabled)
             return;
@@ -35,10 +38,84 @@ public static class Ripple
         var min = ImGui.GetItemRectMin();
         var max = ImGui.GetItemRectMax();
         var reach = (max - min).Length();
-        var dl = ImGui.GetWindowDrawList();
-        dl.PushClipRect(min, max, true);
-        dl.AddCircleFilled(ripple.At, Theme.Px(6) + reach * Fx.EaseOut(k), Theme.U32(Theme.GoldBright, 0.3f * (1 - k)), 32);
-        dl.PopClipRect();
+        var radius = Theme.Px(6) + reach * Fx.EaseOut(k);
+        var corner = Math.Min(rounding ?? ImGui.GetStyle().FrameRounding, Math.Min(max.X - min.X, max.Y - min.Y) / 2);
+
+        // The circle cut by the item's rounded rectangle (both convex: so is what is left of it).
+        var shape = Clip(Circle(ripple.At, radius, 32), RoundedRect(min, max, corner));
+        if (shape.Length >= 3)
+            ImGui.GetWindowDrawList().AddConvexPolyFilled(ref shape[0], shape.Length, Theme.U32(Theme.GoldBright, 0.3f * (1 - k)));
+    }
+
+    private static Vector2[] Circle(Vector2 center, float radius, int segments)
+    {
+        var points = new Vector2[segments];
+        for (var i = 0; i < segments; i++)
+        {
+            var a = i * MathF.PI * 2 / segments;
+            points[i] = center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * radius;
+        }
+
+        return points;
+    }
+
+    // Clockwise on screen (y down), like the circle above.
+    private static Vector2[] RoundedRect(Vector2 min, Vector2 max, float r)
+    {
+        if (r < 0.5f)
+            return [min, new Vector2(max.X, min.Y), max, new Vector2(min.X, max.Y)];
+
+        const int steps = 6;
+        var points = new List<Vector2>(steps * 4 + 4);
+        void Corner(Vector2 center, float start)
+        {
+            for (var i = 0; i <= steps; i++)
+            {
+                var a = start + i * MathF.PI / 2 / steps;
+                points.Add(center + new Vector2(MathF.Cos(a), MathF.Sin(a)) * r);
+            }
+        }
+
+        Corner(new Vector2(max.X - r, max.Y - r), 0);              // bottom right
+        Corner(new Vector2(min.X + r, max.Y - r), MathF.PI / 2);    // bottom left
+        Corner(new Vector2(min.X + r, min.Y + r), MathF.PI);        // top left
+        Corner(new Vector2(max.X - r, min.Y + r), MathF.PI * 1.5f); // top right
+        return points.ToArray();
+    }
+
+    // Sutherland-Hodgman: the subject polygon cut by a convex clip polygon, both in the same winding.
+    private static Vector2[] Clip(Vector2[] subject, Vector2[] clip)
+    {
+        var output = new List<Vector2>(subject);
+        for (var e = 0; e < clip.Length && output.Count > 0; e++)
+        {
+            var a = clip[e];
+            var b = clip[(e + 1) % clip.Length];
+            var input = output;
+            output = new List<Vector2>(input.Count + 4);
+            for (var i = 0; i < input.Count; i++)
+            {
+                var p = input[i];
+                var q = input[(i + 1) % input.Count];
+                var pIn = Side(a, b, p) >= 0;
+                var qIn = Side(a, b, q) >= 0;
+                if (pIn)
+                    output.Add(p);
+                if (pIn != qIn)
+                    output.Add(Cross(a, b, p, q));
+            }
+        }
+
+        return output.ToArray();
+    }
+
+    private static float Side(Vector2 a, Vector2 b, Vector2 p) => (b.X - a.X) * (p.Y - a.Y) - (b.Y - a.Y) * (p.X - a.X);
+
+    private static Vector2 Cross(Vector2 a, Vector2 b, Vector2 p, Vector2 q)
+    {
+        var sp = Side(a, b, p);
+        var sq = Side(a, b, q);
+        return p + (q - p) * (sp / (sp - sq));
     }
 }
 

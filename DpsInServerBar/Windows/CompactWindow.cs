@@ -229,19 +229,33 @@ public sealed class CompactWindow : Window
 
         var iconSize = ImGui.GetTextLineHeight() + Theme.Px(2);
 
-        // Optional columns, chosen in the settings (Display > Compact meter).
-        var extras = new List<(string Header, string Widest, Func<CombatantInfo, (string Text, Vector4 Color)> Cell)>();
+        // Failed mechanics of each player in the pull.
+        var mistakes = plugin.Tracker.Mistakes.Current.ToList();
+        var fails = mistakes.GroupBy(m => m.Player).ToDictionary(g => g.Key, g => g.Count());
+        var yourFails = mistakes.Count(m => m.IsYou);
+        int Fails(CombatantInfo c) => c.IsYou ? yourFails : fails.GetValueOrDefault(c.Name);
+
+        // Optional columns, chosen in the settings (Display > Compact meter); with the total row, the cell of that row.
+        var extras = new List<(string Header, string Widest, Func<CombatantInfo, (string Text, Vector4 Color)> Cell, Func<string> Total)>();
+        // The rates of the party: each player's weighed by their damage.
+        var damage = rows.Sum(c => c.EncDps);
+        string Rate(Func<CombatantInfo, double> rate) => damage > 0 ? $"{rows.Sum(c => rate(c) * c.EncDps) / damage:0}%" : "-";
         var shown = config.CompactColumns;
         if (shown.HasFlag(CompactColumn.Share))
-            extras.Add(("%", "100.0%", c => (total > 0 && (!byRdps || c.HasRdps) ? $"{Value(c) / total:0.0%}" : "-", Theme.TextMuted)));
+            extras.Add(("%", "100.0%", c => (total > 0 && (!byRdps || c.HasRdps) ? $"{Value(c) / total:0.0%}" : "-", Theme.TextMuted),
+                        () => total > 0 ? "100.0%" : "-"));
         if (shown.HasFlag(CompactColumn.Crit))
-            extras.Add((Loc.T("Crit"), "100%", c => ($"{c.CritPercent:0}%", Theme.TextMuted)));
+            extras.Add((Loc.T("Crit"), "100%", c => ($"{c.CritPercent:0}%", Theme.TextMuted), () => Rate(c => c.CritPercent)));
         if (shown.HasFlag(CompactColumn.DirectHit))
-            extras.Add((Loc.T("DH"), "100%", c => ($"{c.DirectHitPercent:0}%", Theme.TextMuted)));
+            extras.Add((Loc.T("DH"), "100%", c => ($"{c.DirectHitPercent:0}%", Theme.TextMuted), () => Rate(c => c.DirectHitPercent)));
         if (shown.HasFlag(CompactColumn.CritDirectHit))
-            extras.Add((Loc.T("Crit DH"), "100%", c => ($"{c.CritDirectHitPercent:0}%", Theme.TextMuted)));
+            extras.Add((Loc.T("Crit DH"), "100%", c => ($"{c.CritDirectHitPercent:0}%", Theme.TextMuted), () => Rate(c => c.CritDirectHitPercent)));
         if (shown.HasFlag(CompactColumn.Deaths))
-            extras.Add((Loc.T("Deaths"), Loc.T("Deaths"), c => (c.Deaths.ToString(), c.Deaths > 0 ? Theme.Bad : Theme.TextFaint)));
+            extras.Add((Loc.T("Deaths"), Loc.T("Deaths"), c => (c.Deaths.ToString(), c.Deaths > 0 ? Theme.Bad : Theme.TextFaint),
+                        () => rows.Sum(c => c.Deaths).ToString()));
+        if (shown.HasFlag(CompactColumn.Fails))
+            extras.Add((Loc.T("Fail"), "00", c => (Fails(c).ToString(), Fails(c) > 0 ? Theme.Warn : Theme.TextFaint),
+                        () => rows.Sum(Fails).ToString()));
 
         // Fixed column widths, sized for the widest possible value, so the window does not twitch as numbers change.
         // The name column leaves a little room for the bar past the longest name.
@@ -357,6 +371,28 @@ public sealed class CompactWindow : Window
                 var (text, textColor) = extra.Cell(c);
                 Cell(text, textColor);
             }
+        }
+
+        // The total row: the sum of every player (and of the Limit Break), under a thin line.
+        if (shown.HasFlag(CompactColumn.Total) && rows.Count > 0)
+        {
+            ImGui.TableNextRow(ImGuiTableRowFlags.None, iconSize + Theme.Px(2));
+            ImGui.TableNextColumn();
+            var lineY = ImGui.GetCursorScreenPos().Y - cellPadding.Y;
+            ImGui.GetWindowDrawList().AddLine(new Vector2(origin.X, lineY), new Vector2(origin.X + tableWidth, lineY),
+                                              Theme.U32(Theme.Gold, 0.4f), Theme.Px(1));
+            void TotalCell(string text, Vector4 textColor, bool next = true)
+            {
+                if (next)
+                    ImGui.TableNextColumn();
+                ImGui.SetCursorPosY(ImGui.GetCursorPosY() + (iconSize - ImGui.GetTextLineHeight()) / 2);
+                ImGui.TextColored(textColor, text);
+            }
+
+            TotalCell(Loc.T("Total"), Theme.GoldBright, next: false);
+            TotalCell(NumberFormat.Format(total, NumberStyle.Grouped), Theme.GoldBright);
+            foreach (var extra in extras)
+                TotalCell(extra.Total(), Theme.TextMuted);
         }
     }
 }

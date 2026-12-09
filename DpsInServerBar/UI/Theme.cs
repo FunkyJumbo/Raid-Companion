@@ -28,6 +28,7 @@ public static partial class Theme
     public static bool Glass { get; private set; }
 
     private static float glassBlur = 8f;
+    private static float glassDarken = 0.18f;
 
     // Glass: how much of the window lets the (blurred) game through, and the white of its rims and frosted fields.
     private const float GlassWindow = 0.48f;
@@ -86,7 +87,8 @@ public static partial class Theme
         hiddenSections = config.HiddenSections;
         saveSections = config.Save;
         opacity = Math.Clamp(config.BackgroundOpacity, 0.2f, 1f);
-        glassBlur = Math.Clamp(config.GlassBlur, 0f, 12f);
+        glassBlur = Math.Clamp(config.GlassBlur, 0f, 10f);
+        glassDarken = Math.Clamp(config.GlassDarken, 0f, 0.9f);
         Glass = config.GlassEffect;
         TextOutline.Enabled = config.GlassEffect && config.TextOutline;
         var dark = config.ActivePalette.Background;
@@ -281,7 +283,19 @@ public static partial class Theme
 
         var pos = ImGui.GetWindowPos();
         ImGuiHelpers.PrependBlurBehind(ImGui.GetWindowDrawList(), pos, pos + ImGui.GetWindowSize(), glassBlur,
-                                       ImGui.GetStyle().WindowRounding, palette.Background with { W = 0.18f },
+                                       ImGui.GetStyle().WindowRounding, palette.Background with { W = glassDarken },
+                                       Vector4.Zero, 0.03f);
+    }
+
+    /// <summary>
+    /// A window that must stand out over the game (the full screen timeline): the game behind it blurred harder than
+    /// the glass effect does, and darkened (at least 55 %). Drawn with or without the glass effect.
+    /// </summary>
+    public static void BlurBehindStrong()
+    {
+        var pos = ImGui.GetWindowPos();
+        ImGuiHelpers.PrependBlurBehind(ImGui.GetWindowDrawList(), pos, pos + ImGui.GetWindowSize(), 10f,
+                                       ImGui.GetStyle().WindowRounding, palette.Background with { W = Math.Max(glassDarken, 0.55f) },
                                        Vector4.Zero, 0.03f);
     }
 
@@ -380,6 +394,15 @@ public static partial class Theme
     private static HashSet<string> hiddenSections = [];
     private static Action? saveSections;
 
+    /// <summary>Counts the sections shown again by a click: a window fitted to its content grows back for them.</summary>
+    public static int SectionsOpened { get; private set; }
+
+    /// <summary>Counts the parts opened that the window should always grow for (e.g. the opener's notes).</summary>
+    public static int GrowRequests { get; private set; }
+
+    /// <summary>Something just opened in the window: it grows to show it, down to the bottom of the screen at most.</summary>
+    public static void RequestGrow() => GrowRequests++;
+
     /// <summary>
     /// A section header that hides its section: a click on its dash (or title) folds it, the dash turning into a plus,
     /// and a click on the plus shows it again. False when the section is hidden (its title stays; skip its content).
@@ -391,9 +414,15 @@ public static partial class Theme
         if (SectionHeader(label, icon, help, hidden, key))
         {
             if (hidden)
+            {
                 hiddenSections.Remove(key);
+                SectionsOpened++;
+            }
             else
+            {
                 hiddenSections.Add(key);
+            }
+
             saveSections?.Invoke();
         }
 
@@ -410,9 +439,13 @@ public static partial class Theme
         SectionHeader(label, icon, help, null, null);
 
     // With a key, the dash and title are a button folding the section: a plus when it is folded. True when clicked.
-    private static bool SectionHeader(string label, FontAwesomeIcon? icon, string? help, bool? folded, string? key)
+    private static unsafe bool SectionHeader(string label, FontAwesomeIcon? icon, string? help, bool? folded, string? key)
     {
-        ImGui.Dummy(new Vector2(0, Px(4) + SectionSpacing));
+        // Right under a folded section (nothing drawn between them): the two titles close together.
+        var window = ImGuiP.GetCurrentWindow().ID;
+        var underFolded = foldedEnd is { } end && foldedWindow == window && Math.Abs(ImGui.GetCursorPosY() - end) < 0.5f;
+        if (!underFolded)
+            ImGui.Dummy(new Vector2(0, Px(4) + SectionSpacing));
         var dl = ImGui.GetWindowDrawList();
         var pos = ImGui.GetCursorScreenPos();
         // When the window opens, the sections appear one after the other: the dash grows, the title slides in.
@@ -471,8 +504,15 @@ public static partial class Theme
             ImGui.SetCursorPosY(ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y + gap); // from the title to what follows
         else
             ImGui.Dummy(new Vector2(0, Px(1)));
+
+        foldedEnd = folded == true ? ImGui.GetCursorPosY() : null;
+        foldedWindow = window;
         return clicked;
     }
+
+    // Where the last section folded ends, and in which window (a next title right there comes closer).
+    private static float? foldedEnd;
+    private static uint foldedWindow;
 
     /// <summary>Muted explanation text, wrapped to the available width.</summary>
     public static void Hint(string text)
@@ -616,8 +656,9 @@ public static partial class Theme
         var pos = ImGui.GetCursorScreenPos();
         var pad = Px(new Vector2(10, 7));
         var line = ImGui.GetTextLineHeight();
-        var font = ImGui.GetFont();
-        var valueSize = ImGui.GetFontSize() * 1.45f;
+        float valueSize;
+        using (var big = CardFont.Push())
+            valueSize = big is null ? ImGui.GetFontSize() * CardFont.Scale : ImGui.GetFontSize();
         var height = pad.Y * 2 + line + valueSize + Px(2) + (hint is null && !fullHeight ? 0 : line);
 
         // Wider than asked when the caption, value or hint would not fit.
@@ -628,13 +669,18 @@ public static partial class Theme
         dl.AddRect(pos, max, U32(Line, 0.8f), Px(Radius));
         dl.AddRectFilled(pos + new Vector2(Px(Radius), 0), new Vector2(max.X - Px(Radius), pos.Y + Px(2)), U32(accent, 0.9f));
 
-        var y = pos.Y + pad.Y;
-        dl.AddText(new Vector2(pos.X + pad.X, y), U32(TextMuted), caption.ToUpperInvariant());
-        y += line + Px(1);
-        RollingText.Draw(dl, font, valueSize, new Vector2(pos.X + pad.X, y), U32(valueColor ?? Text), value, ImGui.GetID($"card:{caption}"));
+        // On whole pixels: text between two pixels is blurred.
+        var x = MathF.Round(pos.X + pad.X);
+        var y = MathF.Round(pos.Y + pad.Y);
+        dl.AddText(new Vector2(x, y), U32(TextMuted), caption.ToUpperInvariant());
+        y += MathF.Round(line + Px(1));
+        var key = ImGui.GetID($"card:{caption}");
+        // The figure in its own font, drawn at its real size (sharp); the default font scaled up until it is built.
+        using (var big = CardFont.Push())
+            RollingText.Draw(dl, ImGui.GetFont(), big is null ? valueSize : ImGui.GetFontSize(), new Vector2(x, y), U32(valueColor ?? Text), value, key);
         y += valueSize + Px(1);
         if (hint is not null)
-            dl.AddText(new Vector2(pos.X + pad.X, y), U32(hintColor ?? TextFaint), hint);
+            dl.AddText(new Vector2(x, MathF.Round(y)), U32(hintColor ?? TextFaint), hint);
 
         ImGui.Dummy(new Vector2(width, height));
     }
@@ -642,9 +688,10 @@ public static partial class Theme
     /// <summary>The narrowest a card can be with this caption, value and hint.</summary>
     public static float StatCardWidth(string caption, string value, string? hint)
     {
-        var valueSize = ImGui.GetFontSize() * 1.45f;
-        var content = Math.Max(ImGui.CalcTextSize(caption.ToUpperInvariant()).X,
-                               ImGui.CalcTextSize(value).X * valueSize / ImGui.GetFontSize());
+        float valueWidth;
+        using (var big = CardFont.Push())
+            valueWidth = ImGui.CalcTextSize(value).X * (big is null ? CardFont.Scale : 1f);
+        var content = Math.Max(ImGui.CalcTextSize(caption.ToUpperInvariant()).X, valueWidth);
         if (hint is not null)
             content = Math.Max(content, ImGui.CalcTextSize(hint).X);
         return content + Px(10) * 2;
@@ -667,7 +714,7 @@ public static partial class Theme
         var pos = ImGui.GetCursorScreenPos();
         var clicked = ImGui.InvisibleButton($"##chip{label}", size);
         var hovered = ImGui.IsItemHovered();
-        Ripple.OnItem(clicked);
+        Ripple.OnItem(clicked, size.Y / 2);
 
         var dl = ImGui.GetWindowDrawList();
         var max = pos + size;
@@ -772,7 +819,16 @@ public static partial class Theme
     /// <summary>
     /// A navigation entry for a side menu: icon and label, a gold bar and tint when selected. Returns true when clicked.
     /// </summary>
-    public static bool NavItem(string id, FontAwesomeIcon icon, string label, bool selected)
+    /// <summary>Width a <see cref="NavItem"/> needs to show its label whole (and its mark).</summary>
+    public static float NavItemWidth(string label, string? badge = null)
+    {
+        var width = Px(38) + ImGui.CalcTextSize(label).X + Px(12);
+        if (badge is not null)
+            width += Px(6) + ImGui.CalcTextSize(badge).X + Px(14);
+        return width;
+    }
+
+    public static bool NavItem(string id, FontAwesomeIcon icon, string label, bool selected, string? badge = null)
     {
         var width = ImGui.GetContentRegionAvail().X;
         var height = ImGui.GetTextLineHeight() + Px(14);
@@ -803,6 +859,18 @@ public static partial class Theme
         }
 
         dl.AddText(new Vector2(pos.X + Px(38), textY), U32(color), label);
+        // A small badge after the title (WIP), as on the page.
+        if (badge is not null)
+        {
+            var size = ImGui.CalcTextSize(badge);
+            var pad = Px(new Vector2(7, 1));
+            var at = new Vector2(pos.X + Px(38) + ImGui.CalcTextSize(label).X + Px(6), pos.Y + (height - size.Y - pad.Y * 2) / 2);
+            var end = at + size + pad * 2;
+            dl.AddRectFilled(at, end, U32(Warn, 0.16f), size.Y);
+            dl.AddRect(at, end, U32(Warn, 0.55f), size.Y);
+            dl.AddText(at + pad, U32(Warn), badge);
+        }
+
         return clicked;
     }
 }

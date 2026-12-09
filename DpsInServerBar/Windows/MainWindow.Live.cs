@@ -26,6 +26,7 @@ public sealed partial class MainWindow
     // The pull in progress resampled for the graph: only when it got a new point.
     private (PullInProgress? Pull, int Revision, bool Party) liveCurveKey;
     private double[] liveCurve = [];
+    private double[] liveRdpsCurve = [];
 
     private void DrawLive()
     {
@@ -167,12 +168,11 @@ public sealed partial class MainWindow
         }
     }
 
-    /// <summary>Compact view and Opener practice, at the right of the line.</summary>
+    /// <summary>Compact view, at the right of the line (the tools have their own tabs).</summary>
     private void DrawLiveButtons()
     {
         static float ChipWidth(string label) => ImGui.CalcTextSize(label).X + Theme.Px(20);
-        var width = ChipWidth(Loc.T("Compact view")) + ChipWidth(Loc.T("Opener practice")) + ChipWidth(Loc.T("Mitigation plans"))
-                    + ChipWidth(Loc.T("BiS gearset")) + ImGui.GetStyle().ItemSpacing.X * 3;
+        var width = ChipWidth(Loc.T("Compact view"));
         if (ImGui.GetContentRegionAvail().X < width)
             ImGui.NewLine(); // no room right of the title: on their own line
         var x = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width;
@@ -183,23 +183,6 @@ public sealed partial class MainWindow
             plugin.SetCompact(!plugin.CompactOpen);
         if (ImGui.IsItemHovered())
             Theme.Tooltip(Loc.T("Only the party's DPS meter, in a small pop-up window."));
-
-        ImGui.SameLine();
-        if (Theme.Chip(Loc.T("Opener practice"), plugin.OpenerOpen))
-            plugin.ToggleOpener();
-        if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Practice your job's opener: each action used in the right order is checked off."));
-
-        ImGui.SameLine();
-        if (Theme.Chip(Loc.T("BiS gearset"), plugin.GearOpen))
-            plugin.ToggleGear();
-        if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Your best in slot sets: what you own of them and what is missing, framed in your inventory, the shops and the loot."));
-        ImGui.SameLine();
-        if (Theme.Chip(Loc.T("Mitigation plans"), plugin.MitigationOpen))
-            plugin.ToggleMitigation();
-        if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Who mitigates what for each cast of the fight. During a pull, the cast in progress and the next one are lit."));
 
     }
 
@@ -461,14 +444,16 @@ public sealed partial class MainWindow
             if (plugin.Uptime.Snapshot() is { } up)
             {
                 DpsGraph.DrawUptime("##liveuptime", [(Loc.T("You"), up.AvailableBySecond, up.ActiveBySecond)], DpsGraph.Height, up.Gcd.Gaps,
-                                    plugin.Tracker.Latest is { } latest ? plugin.Tracker.PartyDeaths.Since(latest.StartUtc) : null);
+                                    plugin.Tracker.Latest is { } latest ? plugin.Tracker.PartyDeaths.Since(latest.StartUtc) : null,
+                                    phases: plugin.Tracker.Latest is { } shown && phaseMarksPull == shown.StartUtc ? phaseMarks : null);
             }
             else
                 Theme.Hint(Loc.T("No fight yet."));
             return;
         }
 
-        var pull = plugin.Pulls.Current;
+        // After the fight, the graph of the pull just fought stays.
+        var pull = plugin.Pulls.CurrentOrLast;
         if (pull is null)
         {
             Theme.Hint(Loc.T("The graph shows the pull in progress; finished pulls are in the History tab."));
@@ -481,12 +466,14 @@ public sealed partial class MainWindow
         {
             liveCurveKey = curveKey;
             liveCurve = Timeline.Resample(points, pull.LastSeconds);
+            var rdpsPoints = graph.ShowParty ? pull.PartyRdpsPoints : pull.YourRdpsPoints;
+            liveRdpsCurve = rdpsPoints.Count > 1 ? Timeline.Resample(rdpsPoints, pull.LastSeconds) : [];
         }
 
         var cumulative = liveCurve;
 
         var series = new List<DpsGraph.Series>();
-        graph.AddCurves(series, graph.ShowParty ? Loc.T("Party") : Loc.T("You"), cumulative, window);
+        graph.AddCurves(series, graph.ShowParty ? Loc.T("Party") : Loc.T("You"), cumulative, window, liveRdpsCurve);
 
         var best = plugin.History.BestFor(pull.Title);
         if (best is not null && !graph.ShowParty)

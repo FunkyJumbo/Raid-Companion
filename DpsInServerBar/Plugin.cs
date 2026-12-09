@@ -145,6 +145,8 @@ public sealed class Plugin : IDalamudPlugin
         CommandManager.AddHandler(LegacyCommand, new CommandInfo(OnCommand) { ShowInHelp = false });
 
         PluginInterface.UiBuilder.Draw += windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw += UI.ScrollGlow.Draw; // after the windows: over the scrollbar scrolled
+        UI.CardFont.Init(PluginInterface.UiBuilder);
         PluginInterface.UiBuilder.Draw += UI.Toasts.Draw;
         PluginInterface.UiBuilder.OpenMainUi += ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi += ToggleConfigUi;
@@ -192,6 +194,8 @@ public sealed class Plugin : IDalamudPlugin
         Framework.Update -= OnFrameworkUpdate;
         DutyState.DutyWiped -= OnDutyWiped;
         PluginInterface.UiBuilder.Draw -= windowSystem.Draw;
+        PluginInterface.UiBuilder.Draw -= UI.ScrollGlow.Draw;
+        UI.CardFont.Dispose();
         PluginInterface.UiBuilder.Draw -= UI.Toasts.Draw;
         PluginInterface.UiBuilder.OpenMainUi -= ToggleMainUi;
         PluginInterface.UiBuilder.OpenConfigUi -= ToggleConfigUi;
@@ -238,51 +242,80 @@ public sealed class Plugin : IDalamudPlugin
 
     public bool CompactOpen => compactWindow.IsOpen;
 
-    public bool OpenerOpen => openerWindow.IsOpen || openerCompactWindow.IsOpen;
+    // The opener practice in full: the Opener tab of the main window.
+    private bool OpenerTabOpen => mainWindow.IsOpen && mainWindow.Tab == MainWindow.OpenerTab;
+
+    public bool OpenerOpen => OpenerTabOpen || openerCompactWindow.IsOpen;
 
     /// <summary>Opens the opener practice (in the view last used) or closes it.</summary>
     public void ToggleOpener()
     {
-        if (OpenerOpen)
-            CloseOpener();
-        else if (Configuration.OpenerCompact)
-            openerCompactWindow.IsOpen = true;
+        if (Configuration.OpenerCompact)
+            openerCompactWindow.IsOpen = !openerCompactWindow.IsOpen;
         else
-            openerWindow.IsOpen = true;
+            mainWindow.ToggleTab(MainWindow.OpenerTab);
     }
 
     /// <summary>Opens the opener practice in the given view (or closes it when that view is already open).</summary>
     public void ToggleOpenerView(bool compact)
     {
-        if (compact ? openerCompactWindow.IsOpen : openerWindow.IsOpen)
-            CloseOpener();
+        if (compact ? openerCompactWindow.IsOpen : OpenerTabOpen)
+        {
+            if (compact)
+                CloseOpener();
+            else
+                mainWindow.IsOpen = false;
+        }
         else
+        {
             SetOpenerCompact(compact);
+        }
     }
 
-    /// <summary>Opens the opener practice in the view last used (does nothing if it is open).</summary>
+    /// <summary>Shows the opener practice in the view last used.</summary>
     public void OpenOpener()
     {
-        if (!OpenerOpen)
-            ToggleOpener();
+        if (Configuration.OpenerCompact)
+            openerCompactWindow.IsOpen = true;
+        else
+            mainWindow.ShowTab(MainWindow.OpenerTab);
     }
+
+    /// <summary>The Opener tab's content, drawn by the main window.</summary>
+    public void DrawOpenerTab() => openerWindow.DrawTab();
+
+    /// <summary>Width of the opener tab's controls, Compact included (0 before it was drawn).</summary>
+    public float OpenerToolbarWidth => openerWindow.ToolbarWidth;
+
+    /// <summary>The BiS tab's content, drawn by the main window.</summary>
+    public void DrawGearTab() => gearWindow.DrawTab();
+
+    /// <summary>Width of the BiS tab's buttons line, Light up box included (0 before it was drawn).</summary>
+    public float GearToolbarWidth => gearWindow.ToolbarWidth;
+
+    /// <summary>The Mitigation tab's content, drawn by the main window.</summary>
+    public void DrawMitigationTab() => mitigationWindow.DrawTab();
+
+    /// <summary>Opens the main window on one of its tabs.</summary>
+    public void ShowTab(int tab) => mainWindow.ShowTab(tab);
+
+    /// <summary>The compact opener practice is open (Auto close and Auto reopen act on it).</summary>
+    public bool OpenerCompactOpen => openerCompactWindow.IsOpen;
 
     /// <summary>Opens the opener editor on a job and, if given, one of its openers.</summary>
     public void OpenOpenerEditor(string job = "", string? openerId = null) => openerEditorWindow.Open(job, openerId);
 
-    public void CloseOpener()
-    {
-        openerWindow.IsOpen = false;
-        openerCompactWindow.IsOpen = false;
-    }
+    /// <summary>Closes the compact opener practice (the Opener tab stays where it is).</summary>
+    public void CloseOpener() => openerCompactWindow.IsOpen = false;
 
-    /// <summary>Switches the opener practice between its full window and its compact pop-up, keeping the try.</summary>
+    /// <summary>Switches the opener practice between the Opener tab and its compact pop-up, keeping the try.</summary>
     public void SetOpenerCompact(bool compact)
     {
         Configuration.OpenerCompact = compact;
         Configuration.Save();
         openerCompactWindow.IsOpen = compact;
-        openerWindow.IsOpen = !compact;
+        if (!compact)
+            mainWindow.ShowTab(MainWindow.OpenerTab);
     }
 
     // The opener practice was open at some point of the pull in progress (for Auto reopen).
@@ -295,15 +328,15 @@ public sealed class Plugin : IDalamudPlugin
     private void OnDutyWiped(Dalamud.Game.DutyState.IDutyStateEventArgs args)
     {
         openerWindow.ResetRun();
-        if (Configuration.OpenerAutoReopen && openerOpenInPull && !OpenerOpen)
-            OpenOpener();
+        if (Configuration.OpenerAutoReopen && openerOpenInPull && !openerCompactWindow.IsOpen)
+            openerCompactWindow.IsOpen = true;
         openerOpenInPull = false;
     }
 
     /// <summary>Your actions are only watched while one of the opener practice views is open, or the editor records.</summary>
     public void UpdateOpenerTracking()
     {
-        var open = openerWindow.IsOpen || openerCompactWindow.IsOpen;
+        var open = OpenerOpen;
         OpenerTracker.Enabled = open || openerEditorWindow.Recording;
         if (!open)
             openerWindow.ResetRun();
@@ -320,7 +353,7 @@ public sealed class Plugin : IDalamudPlugin
     /// <summary>Opens the main window on a pull in History (chat summary link).</summary>
     public void ShowPull(Guid pullId) => mainWindow.ShowPull(pullId);
 
-    public bool GearOpen => gearWindow.IsOpen;
+    public bool GearOpen => mainWindow.IsOpen && mainWindow.Tab == MainWindow.GearTab;
 
     /// <summary>Opens the welcome window on its first page.</summary>
     public void ShowWelcome() => welcomeWindow.Show();
@@ -329,18 +362,18 @@ public sealed class Plugin : IDalamudPlugin
 
     public void ToggleGear()
     {
-        if (gearWindow.IsOpen)
-            gearWindow.IsOpen = false;
+        if (GearOpen)
+            mainWindow.IsOpen = false;
         else
             gearWindow.Show();
     }
 
-    public bool MitigationOpen => mitigationWindow.IsOpen;
+    public bool MitigationOpen => mainWindow.IsOpen && mainWindow.Tab == MainWindow.MitigationTab;
 
     public void ToggleMitigation()
     {
-        if (mitigationWindow.IsOpen)
-            mitigationWindow.IsOpen = false;
+        if (MitigationOpen)
+            mainWindow.IsOpen = false;
         else
             mitigationWindow.Show();
     }
@@ -398,6 +431,8 @@ public sealed class Plugin : IDalamudPlugin
     {
         UI.Theme.Configure(Configuration);
         UI.Names.Anonymize = Configuration.HideNames;
+        UI.JobInfo.ShowRoles = Configuration.ShowRoleTags;
+        UI.JobInfo.ShortRoles = Configuration.ShortRoleTags;
         Loc.Set(Configuration.Language, PluginInterface.UiLanguage);
     }
 
@@ -410,8 +445,9 @@ public sealed class Plugin : IDalamudPlugin
     private void OnFrameworkUpdate(IFramework framework)
     {
         combat.Update();
-        if (OpenerOpen && Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat])
+        if (openerCompactWindow.IsOpen && Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.InCombat])
             openerOpenInPull = true;
+        UpdateOpenerTracking(); // the Opener tab opens and closes with the main window and its tabs
         if (combat.Ended)
             Actions.OnCombatEnded();
         Tracker.Tick();

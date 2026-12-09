@@ -64,8 +64,7 @@ public sealed class MitigationWindow : Window
     /// <summary>The list of the plans; during a pull, the plan of its fight is shown too.</summary>
     public void Show()
     {
-        IsOpen = true;
-        BringToFront();
+        plugin.ShowTab(MainWindow.MitigationTab);
         if (plugin.Pulls.Current is not null && ForTerritory(plugin.CurrentTerritory) is { } plan)
             planWindow.Show(plan);
     }
@@ -74,8 +73,7 @@ public sealed class MitigationWindow : Window
     {
         editingId = plan.Id;
         message = string.Empty;
-        IsOpen = true;
-        BringToFront();
+        plugin.ShowTab(MainWindow.MitigationTab);
     }
 
     public override void PreDraw()
@@ -104,6 +102,12 @@ public sealed class MitigationWindow : Window
         Theme.BlurBehind();
         Ambience.Draw();
         Backdrop.Draw(Backdrop.Kind.Hive);
+        DrawTab();
+    }
+
+    /// <summary>The content in the main window's Mitigation tab (its blur and backdrop are the main window's).</summary>
+    public void DrawTab()
+    {
         if (Editing() is { } plan)
         {
             DrawEditorBar(plan);

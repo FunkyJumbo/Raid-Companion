@@ -148,6 +148,12 @@ public enum CompactColumn
 
     /// <summary>Share of hits both critical and direct.</summary>
     CritDirectHit = 16,
+
+    /// <summary>Failed mechanics of each player in the pull.</summary>
+    Fails = 32,
+
+    /// <summary>Not a column: a last row adding up the others.</summary>
+    Total = 64,
 }
 
 /// <summary>Figure cards at the top of Live and of a pull in History.</summary>
@@ -313,6 +319,12 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Made-up player names in the windows, for screenshots.</summary>
     public bool HideNames { get; set; }
 
+    /// <summary>Accessibility: a role tag (Tank, Healer, DPS, in color) before the players' job icons in Live and History.</summary>
+    public bool ShowRoleTags { get; set; }
+
+    /// <summary>Role tags shortened to T, H, D.</summary>
+    public bool ShortRoleTags { get; set; }
+
     /// <summary>Language of the plugin: auto (Dalamud's), en, fr or de.</summary>
     public string Language { get; set; } = "auto";
 
@@ -429,6 +441,9 @@ public sealed class Configuration : IPluginConfiguration
     /// <summary>Hide the entry while no source can provide data.</summary>
     public bool HideWhenDisconnected { get; set; } = false;
 
+    /// <summary>An icon always at the start of the entry, kept even when the rest is hidden: always something to click.</summary>
+    public bool BarPermanentIcon { get; set; } = false;
+
     // Appearance of the plugin's windows
     public ThemePreset ThemePreset { get; set; } = ThemePreset.Midnight;
 
@@ -467,7 +482,10 @@ public sealed class Configuration : IPluginConfiguration
     public bool GlassEffect { get; set; } = true;
 
     /// <summary>Glass effect: strength of the blur of the game behind the windows (0: none).</summary>
-    public float GlassBlur { get; set; } = 12f;
+    public float GlassBlur { get; set; } = 10f;
+
+    /// <summary>Glass effect: how much the game behind the windows is darkened, 0 to 0.9.</summary>
+    public float GlassDarken { get; set; } = 0.18f;
 
     /// <summary>Glass effect: a dark outline around the text, readable over a bright game behind the windows.</summary>
     public bool TextOutline { get; set; }

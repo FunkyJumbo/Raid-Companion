@@ -128,6 +128,26 @@ public sealed class OpenerWindow : Window
         contentHeight = ImGui.GetCursorPosY() - ImGui.GetStyle().ItemSpacing.Y + ImGui.GetStyle().WindowPadding.Y;
     }
 
+    /// <summary>The full opener practice, in the main window's Opener tab (its blur and backdrop are the main window's).</summary>
+    /// <summary>Width of the controls' line in the main window's tab (content coordinates), Compact included.</summary>
+    public float ToolbarWidth { get; private set; }
+
+    public void DrawTab()
+    {
+        inTab = true;
+        try
+        {
+            DrawContent();
+        }
+        finally
+        {
+            inTab = false;
+        }
+    }
+
+    // Drawing in the main window's tab: the background opacity is the compact pop-up's only.
+    private bool inTab;
+
     /// <summary>
     /// The opener selected for the current job, with its try ready (and following the game countdown). Null, after
     /// drawing why, when there is none.
@@ -259,7 +279,7 @@ public sealed class OpenerWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.F("Closes the window by itself once the opener is done, or {0} s after its first action.",config.OpenerAutoCloseSeconds)
+            Theme.Tooltip(Loc.F("Closes the compact view by itself once the opener is done, or {0} s after its first action.",config.OpenerAutoCloseSeconds)
                              + Loc.T("\nRight click the window to change the delay."));
 
         ImGui.SameLine();
@@ -270,7 +290,7 @@ public sealed class OpenerWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Opens the window again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
+            Theme.Tooltip(Loc.T("Opens the compact view again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
 
         // Background opacity: a small pop-up with a slider.
         ImGui.SameLine();
@@ -420,27 +440,34 @@ public sealed class OpenerWindow : Window
         if (ImGui.IsItemDeactivatedAfterEdit())
             config.Save();
 
-        // Right-aligned: background opacity, then Compact at the far right.
+        // Right-aligned: background opacity (not in the main window's tab), then Compact at the far right.
         ImGui.SameLine();
         var style = ImGui.GetStyle();
-        var sliderWidth = Theme.Px(150);
-        var compactWidth = ImGui.CalcTextSize(Loc.T("Compact")).X + style.FramePadding.X * 2;
+        var sliderWidth = inTab ? -style.ItemSpacing.X : Theme.Px(150);
+        var compactWidth = ImGui.CalcTextSize(Loc.T("Compact")).X + Theme.Px(20);
+        // The whole line, Compact included: the main window is kept at least this wide.
+        if (inTab)
+            ToolbarWidth = ImGui.GetCursorPosX() + compactWidth;
         var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - sliderWidth - style.ItemSpacing.X - compactWidth;
         if (right > ImGui.GetCursorPosX())
             ImGui.SetCursorPosX(right);
 
-        var opacity = (int)Math.Round(config.OpenerOpacity * 100);
-        ImGui.SetNextItemWidth(sliderWidth);
-        if (Theme.SliderInt("##openeropacity", ref opacity, 0, 100, Loc.T("Background %d%%")))
-            config.OpenerOpacity = opacity / 100f;
-        if (ImGui.IsItemDeactivatedAfterEdit())
-            config.Save();
-        if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Opacity of the window's background only: icons and text stay fully visible."));
+        if (!inTab)
+        {
+            var opacity = (int)Math.Round(config.OpenerOpacity * 100);
+            ImGui.SetNextItemWidth(sliderWidth);
+            if (Theme.SliderInt("##openeropacity", ref opacity, 0, 100, Loc.T("Background %d%%")))
+                config.OpenerOpacity = opacity / 100f;
+            if (ImGui.IsItemDeactivatedAfterEdit())
+                config.Save();
+            if (ImGui.IsItemHovered())
+                Theme.Tooltip(Loc.T("Opacity of the window's background only: icons and text stay fully visible."));
+            ImGui.SameLine();
+        }
 
-        ImGui.SameLine();
-        if (Theme.PrimaryButton(Loc.T("Compact")))
-            plugin.SetOpenerCompact(true);
+        // A toggle: lit while the compact view is open, a click opens or closes it.
+        if (Theme.Chip(Loc.T("Compact") + "##openercompact", plugin.OpenerCompactOpen))
+            plugin.SetOpenerCompact(!plugin.OpenerCompactOpen);
         if (ImGui.IsItemHovered())
             Theme.Tooltip(Loc.T("Only the opener's icons, Start / Reset and a way back, in a small pop-up window."));
 
@@ -487,7 +514,7 @@ public sealed class OpenerWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.F("Closes the window by itself once the opener is done, or {0} s after its first action.",config.OpenerAutoCloseSeconds));
+            Theme.Tooltip(Loc.F("Closes the compact view by itself once the opener is done, or {0} s after its first action.",config.OpenerAutoCloseSeconds));
 
         using (ImRaii.Disabled(!config.OpenerAutoClose))
         {
@@ -509,7 +536,7 @@ public sealed class OpenerWindow : Window
         }
 
         if (ImGui.IsItemHovered())
-            Theme.Tooltip(Loc.T("Opens the window again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
+            Theme.Tooltip(Loc.T("Opens the compact view again by itself after a wipe, ready for the next pull (if it was open during the pull)."));
     }
 
     /// <summary>
@@ -519,8 +546,8 @@ public sealed class OpenerWindow : Window
     private void AutoClose()
     {
         var config = plugin.Configuration;
-        if (!config.OpenerAutoClose || run is null)
-            return;
+        if (!config.OpenerAutoClose || run is null || !plugin.OpenerCompactOpen)
+            return; // only the compact pop-up closes by itself, not the main window's tab
 
         var now = DateTime.UtcNow;
         // A success plays its light, flash and fade first.
@@ -651,7 +678,11 @@ public sealed class OpenerWindow : Window
             return;
         }
 
-        if (!ImGui.CollapsingHeader(Loc.F("Notes ({0})###openernotes",opener.Notes.Count)))
+        var notesOpen = ImGui.CollapsingHeader(Loc.F("Notes ({0})###openernotes",opener.Notes.Count));
+        // Opened: the window grows to show them, no need to stretch it by hand.
+        if (notesOpen && ImGui.IsItemToggledOpen())
+            Theme.RequestGrow();
+        if (!notesOpen)
             return;
 
         using var wrap = ImRaii.TextWrapPos(ImGui.GetCursorPosX() + Theme.Px(820));

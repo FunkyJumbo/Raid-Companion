@@ -3,6 +3,30 @@
 <!-- One "## <version>" section per release. The Release workflow publishes the section of the tagged
      version as the GitHub release notes; the same notes go into pluginmaster.json (shown in Dalamud). -->
 
+## 1.0.13.0
+
+- History, Rotation: an Additional report with the resources left unused at the end of the fight (gauge, charges, procs,
+  cooldowns ready).
+- Party: the share of the DPS and rDPS of each role under the table.
+- History, Timeline and graphs: in an ultimate, a line where each phase starts, with its name (the uptime graph has it
+  live too).
+- History, Timeline: a full screen button, showing it as wide as the screen in a window fitted to its lanes.
+- Settings, Appearance: a Darken behind slider for the glass effect, and a Default button for the blur and darkening.
+- Ultimates: TEA no longer has an intermission phase (the cutscene before Perfect Alexander).
+- Opener practice, BiS gearsets and Mitigation plans are now tabs of the main window (the opener's compact view and
+  the plan pop-up stay windows of their own).
+- History: trash mob pulls of dungeons and raids are no longer listed, only bosses; on a dungeon boss, a Trash mob
+  button shows the DPS on the trash fought since the previous boss.
+- History: pulls can be sorted by any column; deaths and failed mechanics show job icons; Clear only deletes the
+  pulls the filters show.
+- Graphs: rDPS curves, and a scrollbar to move along a zoomed graph or timeline.
+- Compact meter: optional Fail column and Total row.
+- Server bar: optional permanent icon (your job's), always there to right click.
+- Settings, Display: Accessibility > Show roles, a role tag before each job icon (or just T, H, D).
+- Title bar: a button stretching the window to the bottom of the screen.
+- Summoner: Aetherflow overcap fixed.
+- Various UI changes and adjustments.
+
 ## 1.0.12.0
 
 - Rotation errors for every job (with rules from xivanalysis); Raiju Ready, Chakra, Fury, Esprit and Aetherflow overcap.

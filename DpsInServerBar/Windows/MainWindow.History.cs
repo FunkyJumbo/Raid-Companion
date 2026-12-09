@@ -27,7 +27,7 @@ public sealed partial class MainWindow
 
     private void DrawHistory()
     {
-        var pulls = plugin.History.Pulls;
+        var pulls = plugin.History.Shown;
         if (pulls.Count == 0)
         {
             Theme.Hint(Loc.T("No pull recorded yet."));
@@ -331,19 +331,33 @@ public sealed partial class MainWindow
             }
         }
 
-        var label = Loc.T("Clear all");
+        // Only the pulls the filters show; everything when nothing is filtered out.
+        var shown = historyVisible ?? [];
+        var everything = shown.Count >= plugin.History.Shown.Count;
+        var label = everything ? Loc.T("Clear all") : Loc.F("Clear shown ({0})", shown.Count);
         ImGui.SameLine(ImGui.GetWindowContentRegionMax().X - ImGui.CalcTextSize(label).X - Theme.Px(20));
-        using (ImRaii.Disabled(!ImGui.GetIO().KeyCtrl))
+        using (ImRaii.Disabled(!ImGui.GetIO().KeyCtrl || shown.Count == 0))
         {
             if (Theme.GhostButton(label))
             {
-                plugin.History.Clear();
+                if (everything)
+                    plugin.History.Clear();
+                else
+                {
+                    // The hidden trash of the same dungeon runs goes with their bosses.
+                    var runs = shown.Select(p => p.InstanceRun).OfType<Guid>().ToHashSet();
+                    plugin.History.Remove(shown.Select(p => p.Id)
+                                               .Concat(plugin.History.Pulls.Where(p => p.Trash && p.InstanceRun is { } run && runs.Contains(run)).Select(p => p.Id))
+                                               .ToHashSet());
+                }
                 selectedId = compareId = null;
             }
         }
 
         if (ImGui.IsItemHovered(ImGuiHoveredFlags.AllowWhenDisabled))
-            Theme.Tooltip(Loc.T("Hold Ctrl to delete the whole history."));
+            Theme.Tooltip(everything
+                              ? Loc.T("Hold Ctrl to delete the whole history.")
+                              : Loc.T("Hold Ctrl to delete the pulls shown by the filters (the others are kept)."));
     }
 
     private readonly SearchFlow encounterFlow = new();
@@ -380,30 +394,106 @@ public sealed partial class MainWindow
     private int bestPullsRevision = -1;
     private HashSet<Guid> bestPulls = [];
 
+    /// <summary>The pulls in the order of the header clicked (the table's sort), the newest first by default.</summary>
+    private unsafe List<PullRecord> SortPulls(List<PullRecord> pulls)
+    {
+        var specs = ImGui.TableGetSortSpecs();
+        if (specs.Handle == null || specs.SpecsCount == 0)
+            return pulls;
+
+        var spec = specs.Specs;
+        var ascending = spec.SortDirection == ImGuiSortDirection.Ascending;
+        Func<PullRecord, IComparable> key = spec.ColumnIndex switch
+        {
+            1 => p => FightName(p),
+            2 => p => p.PhaseSeconds ?? p.DurationSeconds,
+            3 => p => (int)p.Outcome,
+            4 => p => p.Outcome == PullOutcome.Kill ? -1 : p.BossHpLeft ?? 2,
+            5 => p => p.Job,
+            6 => p => p.YourDps,
+            7 => p => p.YourRdps ?? -1,
+            8 => p => p.PartyDps,
+            9 => p => p.PartySize > 1 && p.Rank > 0 ? p.Rank : int.MaxValue,
+            _ => p => p.StartUtc,
+        };
+        return ascending ? pulls.OrderBy(key).ThenBy(p => p.StartUtc).ToList() : pulls.OrderByDescending(key).ThenByDescending(p => p.StartUtc).ToList();
+    }
+
+    // The texts of the pull table's cells, shared by the rows and the columns' widths.
+    private string EncounterText(PullRecord p) =>
+        Progression.IsUltimate(p.TerritoryId) ? $"{FightName(p)} · {UltimateDefinitions.Label(p.TerritoryId, Progression.Phase(p))}" : FightName(p);
+
+    private static string TimeText(PullRecord p) => NumberFormat.Duration(TimeSpan.FromSeconds(p.PhaseSeconds ?? p.DurationSeconds));
+
+    private static string HpText(PullRecord p) =>
+        p.Outcome == PullOutcome.Kill ? Loc.T("Kill") : p.BossHpLeft is { } hpLeft ? $"{hpLeft:0.0%}" : "-";
+
+    private static string RdpsText(PullRecord p) => p.YourRdps is { } rd ? NumberFormat.Format(rd, NumberStyle.Grouped) : "-";
+
+    private static string RankText(PullRecord p) => p.PartySize > 1 && p.Rank > 0 ? $"{p.Rank}/{p.PartySize}" : "-";
+
+    // Width of the content of each sortable column: its header (with the sort arrow) and its widest cell.
+    private float[] ColumnWidths(List<PullRecord> pulls, string[] headers)
+    {
+        var arrow = ImGui.GetFontSize() + ImGui.GetStyle().ItemInnerSpacing.X;
+        var widths = headers.Select(h => ImGui.CalcTextSize(h).X + arrow).ToArray();
+        float Width(string text) => ImGui.CalcTextSize(text).X;
+        var badge = Theme.Px(14);
+        var star = Theme.Px(16);
+        var iconSize = ImGui.GetTextLineHeight();
+        widths[0] = Math.Max(widths[0], Width("00/00 00:00"));
+        widths[3] = Math.Max(widths[3], Math.Max(Width(Loc.T("Kill")), Width(Loc.T("Wipe"))) + badge);
+        foreach (var p in pulls)
+        {
+            widths[1] = Math.Max(widths[1], Width(EncounterText(p)));
+            widths[2] = Math.Max(widths[2], Width(TimeText(p)));
+            widths[4] = Math.Max(widths[4], Width(HpText(p)));
+            widths[5] = Math.Max(widths[5], JobInfo.PlayerIconWidth(p.Job, iconSize) + Theme.Px(4) + Width(p.Job));
+            widths[6] = Math.Max(widths[6], Width(NumberFormat.Format(p.YourDps, NumberStyle.Grouped)) + (bestPulls.Contains(p.Id) ? star : 0));
+            widths[7] = Math.Max(widths[7], Width(RdpsText(p)));
+            widths[8] = Math.Max(widths[8], Width(NumberFormat.Format(p.PartyDps, NumberStyle.Grouped)));
+            widths[9] = Math.Max(widths[9], Width(RankText(p)));
+        }
+
+        return widths;
+    }
+
     private void DrawPullTable(List<PullRecord> pulls)
     {
-        // Scrolls sideways in a narrow window rather than squashing the columns.
+        // Scrolls sideways in a narrow window rather than squashing the columns. A click on a header sorts by it.
         const ImGuiTableFlags flags = ImGuiTableFlags.RowBg | ImGuiTableFlags.BordersInnerH | ImGuiTableFlags.ScrollX
-                                      | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX;
-        var innerWidth = Math.Max(ImGui.GetContentRegionAvail().X - ImGui.GetStyle().ScrollbarSize, Theme.Px(840));
-        using var table = Theme.Table("##pulls", 12, flags, new Vector2(-1, -1), innerWidth);
+                                      | ImGuiTableFlags.ScrollY | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.PadOuterX
+                                      | ImGuiTableFlags.Sortable;
+        // Every column at least as wide as its header and its widest value: the spare room is shared between them in
+        // proportion, and only when they do not all fit does the table scroll sideways.
+        var headers = new[]
+        {
+            Loc.T("When"), Loc.T("Encounter"), Loc.T("Time"), Loc.T("Result"), Loc.T("Boss HP"), Loc.T("Job"), Loc.T("DPS"),
+            Loc.T("rDPS"), Loc.T("pDPS"), Loc.T("Rank"),
+        };
+        var widths = ColumnWidths(pulls, headers);
+        var style = ImGui.GetStyle();
+        var vsWidth = Math.Max(ImGui.GetFrameHeight(), ImGui.CalcTextSize(Loc.T("vs")).X);
+        var deleteWidth = Theme.IconButtonWidth(FontAwesomeIcon.TrashAlt);
+        var needed = widths.Sum() + vsWidth + deleteWidth + style.CellPadding.X * 2 * 12 + Theme.Px(2);
+        var fits = ImGui.GetContentRegionAvail().X - style.ScrollbarSize - style.FrameBorderSize * 2;
+        using var table = Theme.Table("##pulls", 12, flags, new Vector2(-1, -1), needed > fits ? needed : 0);
         if (!table)
             return;
 
         ImGui.TableSetupScrollFreeze(1, 1); // the date and the headers stay visible while scrolling
-        ImGui.TableSetupColumn(Loc.T("When"), ImGuiTableColumnFlags.WidthStretch, 1.5f);
-        ImGui.TableSetupColumn(Loc.T("Encounter"), ImGuiTableColumnFlags.WidthStretch, 2.4f);
-        ImGui.TableSetupColumn(Loc.T("Time"), ImGuiTableColumnFlags.WidthStretch, 0.9f);
-        ImGui.TableSetupColumn(Loc.T("Result"), ImGuiTableColumnFlags.WidthStretch, 1f);
-        ImGui.TableSetupColumn(Loc.T("Boss HP"), ImGuiTableColumnFlags.WidthStretch, 0.9f);
-        ImGui.TableSetupColumn(Loc.T("Job"), ImGuiTableColumnFlags.WidthStretch, 0.9f);
-        ImGui.TableSetupColumn(Loc.T("DPS"), ImGuiTableColumnFlags.WidthStretch, 1.2f);
-        ImGui.TableSetupColumn(Loc.T("rDPS"), ImGuiTableColumnFlags.WidthStretch, 1.2f);
-        ImGui.TableSetupColumn(Loc.T("pDPS"), ImGuiTableColumnFlags.WidthStretch, 1.3f);
-        ImGui.TableSetupColumn(Loc.T("Rank"), ImGuiTableColumnFlags.WidthStretch, 0.7f);
-        ImGui.TableSetupColumn(Loc.T("vs"), ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight());
-        ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed, ImGui.GetFrameHeight());
+        for (var i = 0; i < headers.Length; i++)
+        {
+            var columnFlags = ImGuiTableColumnFlags.WidthStretch;
+            if (i == 0)
+                columnFlags |= ImGuiTableColumnFlags.DefaultSort | ImGuiTableColumnFlags.PreferSortDescending;
+            ImGui.TableSetupColumn(headers[i], columnFlags, widths[i]);
+        }
+
+        ImGui.TableSetupColumn(Loc.T("vs"), ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, vsWidth);
+        ImGui.TableSetupColumn("", ImGuiTableColumnFlags.WidthFixed | ImGuiTableColumnFlags.NoSort, deleteWidth);
         ImGui.TableHeadersRow();
+        pulls = SortPulls(pulls);
 
         // Rows as tall as the checkbox and the delete button, everything else centered on that height.
         var rowHeight = ImGui.GetFrameHeight();
@@ -422,7 +512,7 @@ public sealed partial class MainWindow
         if (bestPullsRevision != plugin.History.Revision)
         {
             bestPullsRevision = plugin.History.Revision;
-            bestPulls = plugin.History.Pulls.Where(p => p.Outcome == PullOutcome.Kill && p.YourDps > 0)
+            bestPulls = plugin.History.Shown.Where(p => p.Outcome == PullOutcome.Kill && p.YourDps > 0)
                               .GroupBy(p => p.Title, StringComparer.OrdinalIgnoreCase)
                               .Select(g => g.MaxBy(p => p.YourDps)!.Id).ToHashSet();
         }
@@ -440,11 +530,9 @@ public sealed partial class MainWindow
                 selectedId = p.Id;
             }
 
-            Text(Progression.IsUltimate(p.TerritoryId)
-                     ? $"{FightName(p)} · {UltimateDefinitions.Label(p.TerritoryId, Progression.Phase(p))}"
-                     : FightName(p));
+            Text(EncounterText(p));
             // In an ultimate, the time in the phase reached (the whole pull on hover).
-            Text(NumberFormat.Duration(TimeSpan.FromSeconds(p.PhaseSeconds ?? p.DurationSeconds)), Theme.TextMuted);
+            Text(TimeText(p), Theme.TextMuted);
             if (p.PhaseSeconds is not null && ImGui.IsItemHovered())
                 Theme.Tooltip(Loc.F("Time in {0}. Whole pull: {1}", UltimateDefinitions.Label(p.TerritoryId, Progression.Phase(p)),
                                        NumberFormat.Duration(TimeSpan.FromSeconds(p.DurationSeconds))));
@@ -465,19 +553,14 @@ public sealed partial class MainWindow
             }
 
             // Boss HP left when the pull ended (of the phase reached, in an ultimate), or Kill.
-            if (p.Outcome == PullOutcome.Kill)
-                Text(Loc.T("Kill"), Theme.Good);
-            else if (p.BossHpLeft is { } hpLeft)
-                Text($"{hpLeft:0.0%}", Theme.TextMuted);
-            else
-                Text("-", Theme.TextFaint);
+            Text(HpText(p), p.Outcome == PullOutcome.Kill ? Theme.Good : p.BossHpLeft is not null ? Theme.TextMuted : Theme.TextFaint);
 
             // The icon is drawn by hand next to text aligned like the other cells (the row's text baseline also
             // applies to anything placed after an image, which pushed the text down).
             ImGui.TableNextColumn();
             var cell = ImGui.GetCursorScreenPos();
-            JobInfo.DrawIconAt(p.Job, cell with { Y = cell.Y + framePadding }, iconSize);
-            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + iconSize + Theme.Px(4));
+            var iconWidth = JobInfo.DrawPlayerIconAt(p.Job, cell with { Y = cell.Y + framePadding }, iconSize);
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + iconWidth + Theme.Px(4));
             ImGui.AlignTextToFramePadding();
             ImGui.TextUnformatted(p.Job);
             Text(NumberFormat.Format(p.YourDps, NumberStyle.Grouped));
@@ -491,9 +574,9 @@ public sealed partial class MainWindow
                     Theme.Tooltip(Loc.T("Your best pull on this fight"));
             }
 
-            Text(p.YourRdps is { } rd ? NumberFormat.Format(rd, NumberStyle.Grouped) : "-");
+            Text(RdpsText(p));
             Text(NumberFormat.Format(p.PartyDps, NumberStyle.Grouped));
-            Text(p.PartySize > 1 && p.Rank > 0 ? $"{p.Rank}/{p.PartySize}" : "-", Theme.TextMuted);
+            Text(RankText(p), Theme.TextMuted);
 
             ImGui.TableNextColumn();
             var isCompare = compareId == p.Id;

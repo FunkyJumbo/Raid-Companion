@@ -35,6 +35,7 @@ public sealed class ConfigWindow : Window
         SizeCondition = ImGuiCond.FirstUseEver;
         shot = new WindowShot(this);
         TitleBarButtons.Add(shot.TitleBarButton(() => $"{Loc.T("Settings")} {Sections[selectedSection].Label}", () => fitHeight));
+        TitleBarButtons.Add(shot.TallButton());
     }
 
     private readonly WindowShot shot;
@@ -88,7 +89,9 @@ public sealed class ConfigWindow : Window
         Theme.BlurBehind();
         Ambience.Draw();
         Backdrop.Draw(Backdrop.Kind.EdgeGrid);
-        var sidebarWidth = Theme.Px(170);
+        // As wide as the longest title in the language shown: none is cut.
+        static string? Mark(Section s) => s.Wip ? Loc.T("WIP") : null;
+        var sidebarWidth = Math.Max(Theme.Px(170), Sections.Max(s => Theme.NavItemWidth(s.Label, Mark(s))) + ImGui.GetStyle().WindowPadding.X * 2);
         var contentTop = ImGui.GetCursorPosY();
         var navHeight = 0f;
         using (var nav = ImRaii.Child("##nav", new Vector2(sidebarWidth, -1)))
@@ -97,8 +100,10 @@ public sealed class ConfigWindow : Window
             {
                 for (var i = 0; i < Sections.Length; i++)
                 {
-                    if (Theme.NavItem($"##nav{i}", Sections[i].Icon, Sections[i].Wip ? Loc.F("{0} (WIP)",Sections[i].Label) : Sections[i].Label, i == selectedSection))
+                    if (Theme.NavItem($"##nav{i}", Sections[i].Icon, Sections[i].Label, i == selectedSection, Mark(Sections[i])))
                         selectedSection = i;
+                    if (Sections[i].Wip && ImGui.IsItemHovered())
+                        Theme.Tooltip(Loc.T("Still a work in progress."));
                 }
 
                 navHeight = ImGui.GetCursorPosY() + ImGui.GetTextLineHeight();
@@ -205,6 +210,9 @@ public sealed class ConfigWindow : Window
 
         Theme.SectionHeader(Loc.T("Behavior"));
         changed |= Checkbox(Loc.T("Hide while no data source is available"), c.HideWhenDisconnected, v => c.HideWhenDisconnected = v);
+        changed |= Checkbox(Loc.T("Permanent icon"), c.BarPermanentIcon, v => c.BarPermanentIcon = v);
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(Loc.T("An icon always at the start of the entry, even when the rest is hidden: always something to right click to open the plugin."));
 
         var hide = c.HideAfterSeconds;
         ImGui.SetNextItemWidth(120);
@@ -250,13 +258,16 @@ public sealed class ConfigWindow : Window
 
         Theme.SectionHeader(Loc.T("Compact meter"));
         Theme.Hint(Loc.T("The small pop-up meter (/raidcompanion compact): player and DPS / rDPS, then the columns ticked here."));
+        using (var columns = TwoColumns("##compactcolumns"))
         foreach (var (column, label) in new[]
                  {
                      (CompactColumn.Share, Loc.T("% of the party")), (CompactColumn.Crit, Loc.T("Crit rate")),
                      (CompactColumn.DirectHit, Loc.T("Direct hit rate")),
                      (CompactColumn.CritDirectHit, Loc.T("Critical direct hit rate")), (CompactColumn.Deaths, Loc.T("Deaths")),
+                     (CompactColumn.Fails, Loc.T("Failed mechanics")), (CompactColumn.Total, Loc.T("Total row")),
                  })
         {
+            ImGui.TableNextColumn();
             var on = c.CompactColumns.HasFlag(column);
             if (Theme.Checkbox(label, ref on))
             {
@@ -282,19 +293,10 @@ public sealed class ConfigWindow : Window
 
         Theme.SectionHeader(Loc.T("Personal"));
         Theme.Hint(Loc.T("The lines of the Personal section, in Live and in History."));
-        var personalFirst = true;
+        using (var columns = TwoColumns("##personalcolumns"))
         foreach (var (element, label) in PersonalLabels)
         {
-            // Same line as the previous checkbox when it fits.
-            if (!personalFirst)
-            {
-                ImGui.SameLine();
-                var width = ImGui.GetFrameHeight() + ImGui.GetStyle().ItemInnerSpacing.X + ImGui.CalcTextSize(label).X;
-                if (ImGui.GetContentRegionAvail().X < width)
-                    ImGui.NewLine();
-            }
-
-            personalFirst = false;
+            ImGui.TableNextColumn();
             var on = c.PersonalElements.HasFlag(element);
             if (Theme.Checkbox($"{label}##personal", ref on))
             {
@@ -347,6 +349,13 @@ public sealed class ConfigWindow : Window
         Theme.SectionHeader(Loc.T("Screenshots"));
         changed |= Checkbox(Loc.T("Hide player names"), c.HideNames, v => { c.HideNames = v; Names.Anonymize = v; });
         Help(Loc.T("Every player name in the windows (you included) is replaced by a made-up one, always the same for a given player: handy for screenshots. Recorded pulls keep the real names."));
+
+        Theme.SectionHeader(Loc.T("Accessibility"));
+        changed |= Checkbox(Loc.T("Show roles"), c.ShowRoleTags, v => { c.ShowRoleTags = v; JobInfo.ShowRoles = v; });
+        Help(Loc.T("A tag with the role (Tank, Healer, DPS, in its color) before each player's job icon in Live and History: the role does not rest on the color alone."));
+        using (ImRaii.Disabled(!c.ShowRoleTags))
+            changed |= Checkbox(Loc.T("Short roles (T, H, D)"), c.ShortRoleTags, v => { c.ShortRoleTags = v; JobInfo.ShortRoles = v; });
+        Help(Loc.T("A narrower tag: T for the tanks, H for the healers, D for the DPS."));
 
         if (changed)
             plugin.OnConfigChanged();
@@ -597,13 +606,32 @@ public sealed class ConfigWindow : Window
         {
             var blur = c.GlassBlur;
             ImGui.SetNextItemWidth(Theme.Px(240));
-            if (Theme.SliderFloat(Loc.T("Blur behind"), ref blur, 0f, 12f, "%.1f"))
+            if (Theme.SliderFloat(Loc.T("Blur behind"), ref blur, 0f, 10f, "%.1f"))
             {
                 c.GlassBlur = blur;
                 changed = true;
             }
 
             Help(Loc.T("Glass effect: how blurred the game is behind the windows. 0 for none."));
+
+            var darken = c.GlassDarken * 100f;
+            ImGui.SetNextItemWidth(Theme.Px(240));
+            if (Theme.SliderFloat(Loc.T("Darken behind"), ref darken, 0f, 90f, "%.0f%%"))
+            {
+                c.GlassDarken = darken / 100f;
+                changed = true;
+            }
+
+            Help(Loc.T("Glass effect: how much the game is darkened behind the windows, for a window easier to read over a bright scene. 0 for none."));
+
+            if (Theme.GhostButton(Loc.T("Default") + "##glassdefaults"))
+            {
+                c.GlassBlur = 10f;
+                c.GlassDarken = 0.18f;
+                changed = true;
+            }
+
+            Theme.Tooltip(Loc.T("Blur at its strongest (10) and darkening back to 18 %."));
 
             var outline = c.TextOutline;
             if (Theme.Checkbox(Loc.T("Text outline"), ref outline))
@@ -1716,6 +1744,19 @@ public sealed class ConfigWindow : Window
         ImGui.SameLine();
         Theme.Hint(Loc.T("recorded. /raidcompanion history to browse them."));
 
+        // How full the history is: the oldest pulls go once it is.
+        var fill = c.MaxHistory > 0 ? Math.Clamp((float)plugin.History.Pulls.Count / c.MaxHistory, 0f, 1f) : 0f;
+        var barPos = ImGui.GetCursorScreenPos();
+        var barSize = new Vector2(Math.Min(ImGui.GetContentRegionAvail().X, Theme.Px(320)), Theme.Px(6));
+        var barList = ImGui.GetWindowDrawList();
+        barList.AddRectFilled(barPos, barPos + barSize, Theme.U32(Theme.Line, 0.35f), barSize.Y / 2);
+        if (fill > 0)
+            barList.AddRectFilled(barPos, barPos + new Vector2(Math.Max(barSize.X * fill, barSize.Y), barSize.Y),
+                                  Theme.U32(fill >= 1 ? Theme.Warn : Theme.Gold, 0.85f), barSize.Y / 2);
+        ImGui.Dummy(barSize);
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip(Loc.T("Once full, each new pull replaces the oldest one."));
+
         if (changed)
             plugin.OnConfigChanged();
     }
@@ -1765,6 +1806,13 @@ public sealed class ConfigWindow : Window
     }
 
     private static void Help(string text) => Theme.HelpMarker(text);
+
+    // Checkboxes on two columns of the same width (each TableNextColumn goes to the next cell).
+    private static ImRaii.TableDisposable TwoColumns(string id)
+    {
+        var table = ImRaii.Table(id, 2, ImGuiTableFlags.SizingStretchSame);
+        return table;
+    }
 
     private static bool Checkbox(string label, bool value, System.Action<bool> set)
     {

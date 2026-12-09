@@ -58,6 +58,11 @@ public sealed class PullTracker : IDisposable
     /// <summary>The pull being fought right now, if any.</summary>
     public PullInProgress? Current => current;
 
+    /// <summary>The pull being fought, else the last one fought (Live keeps showing its graph after the fight).</summary>
+    public PullInProgress? CurrentOrLast => current ?? lastInProgress;
+
+    private PullInProgress? lastInProgress;
+
     public void Dispose()
     {
         dutyState.DutyCompleted -= OnDutyCompleted;
@@ -114,6 +119,7 @@ public sealed class PullTracker : IDisposable
     {
         var pull = current!;
         current = null;
+        lastInProgress = pull;
         var outcome = pendingOutcome;
         pendingOutcome = PullOutcome.Unknown;
 
@@ -145,6 +151,7 @@ public sealed class PullTracker : IDisposable
             Mistakes = plugin.Tracker.Mistakes.Current.ToList(),
             PartyDeaths = plugin.Tracker.PartyDeaths.Since(pull.StartUtc).ToList(),
             GaugeWaste = plugin.Gauges.Current.ToList(),
+            Leftovers = plugin.Gauges.Leftovers.ToList(),
             Positionals = plugin.Positionals.Current.ToList(),
             ComboMistakes = plugin.Combos.Current.ToList(),
             PlanChecks = plugin.PlanCheck.Final(pull.TerritoryId, pull.StartUtc),
@@ -194,14 +201,21 @@ public sealed class PullTracker : IDisposable
                 .ToList(),
             YourDamageTimeline = Timeline.Resample(pull.YourPoints, duration),
             PartyDamageTimeline = Timeline.Resample(pull.PartyPoints, duration),
+            YourRdpsTimeline = pull.YourRdpsPoints.Count > 1 ? Timeline.Resample(pull.YourRdpsPoints, duration) : [],
+            PartyRdpsTimeline = pull.PartyRdpsPoints.Count > 1 ? Timeline.Resample(pull.PartyRdpsPoints, duration) : [],
         };
 
+        // Dungeons and raids have trash mobs between the bosses: not pulls of their own. The dungeon ones are kept (hidden)
+        // for the trash DPS shown under the next boss; the raid ones are dropped.
+        var category = plugin.ContentCategories.Of(record.TerritoryId);
+        record.Trash = (category & (ContentCategory.Dungeon | ContentCategory.Raid)) != 0 && !plugin.Boss.LooksLikeBoss;
+
         // A kill beating your best DPS on this fight (the first kill too): a toast.
-        if (record.Outcome == PullOutcome.Kill && record.YourDps > 0
+        if (record.Outcome == PullOutcome.Kill && record.YourDps > 0 && !record.Trash
             && (plugin.History.BestFor(record.Title) is not { } previous || record.YourDps > previous.YourDps))
             UI.Toasts.Show(Loc.T("New best pull!"), Dalamud.Interface.FontAwesomeIcon.Trophy);
 
-        if ((config.RecordedCategories & plugin.ContentCategories.Of(record.TerritoryId)) != 0)
+        if ((config.RecordedCategories & category) != 0 && (!record.Trash || category == ContentCategory.Dungeon))
             plugin.History.Add(record, config.MaxHistory);
         lastFinished = record;
         lastFinishedUtc = DateTime.UtcNow;
@@ -307,6 +321,8 @@ public sealed class PullInProgress
 {
     private readonly List<(double T, double Value)> yourPoints = [];
     private readonly List<(double T, double Value)> partyPoints = [];
+    private readonly List<(double T, double Value)> yourRdpsPoints = [];
+    private readonly List<(double T, double Value)> partyRdpsPoints = [];
 
     public PullInProgress(CombatSnapshot first, uint territoryId)
     {
@@ -323,6 +339,12 @@ public sealed class PullInProgress
     public double LastYourDamage { get; private set; }
     public IReadOnlyList<(double T, double Value)> YourPoints => yourPoints;
     public IReadOnlyList<(double T, double Value)> PartyPoints => partyPoints;
+
+    /// <summary>rDPS times the seconds elapsed (cumulative like the damage), when the rDPS is known.</summary>
+    public IReadOnlyList<(double T, double Value)> YourRdpsPoints => yourRdpsPoints;
+
+    /// <inheritdoc cref="YourRdpsPoints"/>
+    public IReadOnlyList<(double T, double Value)> PartyRdpsPoints => partyRdpsPoints;
 
     /// <summary>Bumped on every new point, so the graph knows when to rebuild its curves.</summary>
     public int Revision { get; private set; }
@@ -342,6 +364,11 @@ public sealed class PullInProgress
 
         yourPoints.Add((t, LastYourDamage));
         partyPoints.Add((t, party));
+        if (snapshot.You is { HasRdps: true } you)
+            yourRdpsPoints.Add((t, you.RDps * t));
+        var withRdps = snapshot.Combatants.Where(c => c.HasJob && c.HasRdps).ToList();
+        if (withRdps.Count > 0)
+            partyRdpsPoints.Add((t, withRdps.Sum(c => c.RDps) * t));
         Revision++;
     }
 }

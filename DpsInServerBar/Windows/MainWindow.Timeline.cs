@@ -189,9 +189,44 @@ public sealed partial class MainWindow
         if (changed)
             config.Save();
 
+        DrawTimelineLanes(pull, popup: false);
+
+        // Full screen: the same timeline as wide as the screen, in a popup (bigger icons).
+        if (openTimelinePopup)
+        {
+            openTimelinePopup = false;
+            ImGui.OpenPopup("###timelinefull");
+        }
+
+        // As wide as the screen allows; as tall as its lanes (up to the screen, then it scrolls).
+        var viewport = ImGui.GetMainViewport();
+        var popupWidth = viewport.WorkSize.X * 0.96f;
+        ImGui.SetNextWindowPos(viewport.WorkPos + viewport.WorkSize / 2, ImGuiCond.Appearing, new Vector2(0.5f, 0.5f));
+        ImGui.SetNextWindowSizeConstraints(new Vector2(popupWidth, 0), new Vector2(popupWidth, viewport.WorkSize.Y * 0.96f));
+        var open = true;
+        if (ImGui.BeginPopupModal($"{Loc.T("Timeline")} — {pull.Title}###timelinefull", ref open,
+                                  ImGuiWindowFlags.AlwaysAutoResize | ImGuiWindowFlags.NoSavedSettings))
+        {
+            Theme.BlurBehindStrong();
+            DrawTimelineLanes(pull, popup: true);
+            if (ImGui.IsKeyPressed(ImGuiKey.Escape))
+                ImGui.CloseCurrentPopup();
+            ImGui.EndPopup();
+        }
+    }
+
+    // Set by the full screen button, opens the popup on the next line of DrawTimeline (in its ID scope).
+    private static bool openTimelinePopup;
+
+    /// <summary>The lanes of the timeline with the zoom buttons under them, in the window or, bigger, in the full screen popup.</summary>
+    private void DrawTimelineLanes(PullRecord pull, bool popup)
+    {
+        var config = plugin.Configuration;
+        var scale = popup ? 1.4f : 1f;
+
         // The lanes, top to bottom.
-        var dotLane = Theme.Px(18);
-        var iconSize = Theme.Px(20);
+        var dotLane = Theme.Px(18 * scale);
+        var iconSize = Theme.Px(20 * scale);
         var iconLane = iconSize + Theme.Px(2);
         var lanes = new List<TimelineLane>();
 
@@ -313,6 +348,22 @@ public sealed partial class MainWindow
             dl.AddLine(new Vector2(X(t), origin.Y + Theme.Px(2)), new Vector2(X(t), origin.Y + height - Theme.Px(2)), Theme.U32(Theme.Line, minute ? 0.6f : 0.3f), 1f);
         }
 
+        // In an ultimate, a line where each phase starts (fainter for a transition), its name drawn over the lanes below.
+        var fight = UltimateDefinitions.All.FirstOrDefault(f => f.TerritoryId == pull.TerritoryId);
+        var phaseMarks = fight is null
+                             ? []
+                             : pull.PhaseStarts.Where(p => p.AtSeconds < duration)
+                                   .Select(p => (p.AtSeconds, Label: UltimateDefinitions.Label(pull.TerritoryId, p.Number),
+                                                 Transition: fight.Phases.ElementAtOrDefault(p.Number - 1)?.IsTransition == true))
+                                   .ToList();
+        foreach (var (at, _, transition) in phaseMarks)
+        {
+            if (at <= 0.5 || X(at) < left || X(at) > rightEdge)
+                continue;
+            dl.AddLine(new Vector2(X(at), origin.Y + Theme.Px(2)), new Vector2(X(at), origin.Y + height - Theme.Px(2)),
+                       Theme.U32(transition ? Theme.TextMuted : Theme.Gold, transition ? 0.45f : 0.85f), Theme.Px(transition ? 1f : 2f));
+        }
+
         dl.PopClipRect();
 
         var tooltip = new List<System.Action>();
@@ -393,6 +444,26 @@ public sealed partial class MainWindow
             y = bottom;
         }
 
+        // The phases' names, at the bottom of their line (the next phase's start cuts a name short).
+        if (phaseMarks.Count > 0)
+        {
+            dl.PushClipRect(new Vector2(left, origin.Y), new Vector2(rightEdge, origin.Y + height), true);
+            for (var i = 0; i < phaseMarks.Count; i++)
+            {
+                var (at, label, transition) = phaseMarks[i];
+                var x = Math.Max(X(Math.Max(at, 0)), left) + Theme.Px(3);
+                var limit = i + 1 < phaseMarks.Count ? X(phaseMarks[i + 1].AtSeconds) - Theme.Px(3) : rightEdge;
+                var size = ImGui.CalcTextSize(label);
+                if (limit - x < size.X || x > rightEdge)
+                    continue;
+                var pos = new Vector2(x, origin.Y + height - size.Y - Theme.Px(2));
+                dl.AddRectFilled(pos - Theme.Px(new Vector2(2, 0)), pos + size + Theme.Px(new Vector2(2, 0)), Theme.U32(Theme.Panel, 0.85f), Theme.Px(3));
+                dl.AddText(pos, Theme.U32(transition ? Theme.TextMuted : Theme.Gold), label);
+            }
+
+            dl.PopClipRect();
+        }
+
         // A line following the mouse across the lanes, with its time: what happened at that moment, lane by lane.
         if (hovered && mouse.X >= Math.Max(left, X(0)) && mouse.X <= Math.Min(rightEdge, X(duration)))
         {
@@ -405,24 +476,21 @@ public sealed partial class MainWindow
             dl.AddText(labelPos, Theme.U32(Theme.Text), label);
         }
 
-        // Zoomed in: a bar under the lanes showing which part of the pull is in view.
+        // Zoomed in: a scrollbar under the lanes, its thumb the part of the pull in view (drag it to move along).
+        var under = Theme.Px(5);
         if (timelineZoom > 1f)
         {
-            var barY = origin.Y + height + Theme.Px(2);
-            var barLeft = left + pad;
-            var barWidth = inner;
-            dl.AddRectFilled(new Vector2(barLeft, barY), new Vector2(barLeft + barWidth, barY + Theme.Px(3)), Theme.U32(Theme.Line, 0.5f), Theme.Px(2));
-            var from = barLeft + (float)(timelineStart / duration) * barWidth;
-            dl.AddRectFilled(new Vector2(from, barY), new Vector2(from + barWidth / timelineZoom, barY + Theme.Px(3)), Theme.U32(Theme.Gold, 0.8f), Theme.Px(2));
+            timelineStart = PanBar.Draw("##tlpan", new Vector2(left + pad, origin.Y + height + Theme.Px(3)), inner, duration, timelineStart, span);
+            under = Theme.Px(6) + PanBar.Height;
         }
 
-        ImGui.SetCursorScreenPos(new Vector2(origin.X, origin.Y + height + Theme.Px(5) + ImGui.GetStyle().ItemSpacing.Y));
+        ImGui.SetCursorScreenPos(new Vector2(origin.X, origin.Y + height + under + ImGui.GetStyle().ItemSpacing.Y));
         var rowX = ImGui.GetCursorPosX();
         ImGui.SetCursorPosX(rowX + gutter);
         ImGui.TextColored(Theme.TextFaint, NumberFormat.Duration(TimeSpan.FromSeconds(timelineStart)));
 
         // Zoom, in the middle of the time row.
-        var buttons = ImGui.GetFrameHeight() * 3 + Theme.Px(4);
+        var buttons = ImGui.GetFrameHeight() * 4 + Theme.Px(6);
         ImGui.SameLine(rowX + gutter + (width - gutter - buttons) / 2);
         if (Theme.IconButton("tlzoomout", FontAwesomeIcon.SearchMinus, Loc.T("Zoom out")))
             timelineZoom = Math.Max(1f, timelineZoom / 1.5f);
@@ -437,6 +505,16 @@ public sealed partial class MainWindow
         ImGui.SameLine(0, Theme.Px(2));
         if (Theme.IconButton("tlzoomreset", FontAwesomeIcon.Expand, Loc.T("Whole pull")))
             timelineZoom = 1f;
+        ImGui.SameLine(0, Theme.Px(2));
+        if (popup)
+        {
+            if (Theme.IconButton("tlfullscreen", FontAwesomeIcon.Compress, Loc.T("Close the full screen view (Esc)")))
+                ImGui.CloseCurrentPopup();
+        }
+        else if (Theme.IconButton("tlfullscreen", FontAwesomeIcon.Desktop, Loc.T("Full screen")))
+        {
+            openTimelinePopup = true;
+        }
         var end = NumberFormat.Duration(TimeSpan.FromSeconds(Math.Min(duration, timelineStart + span)));
         ImGui.SameLine(rowX + width - ImGui.CalcTextSize(end).X);
         ImGui.TextColored(Theme.TextFaint, end);

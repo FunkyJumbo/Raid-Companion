@@ -230,17 +230,7 @@ public static partial class Theme
         dl.AddLine(new Vector2(middle - half, max.Y - Px(1)), new Vector2(middle + half, max.Y - Px(1)), U32(GoldBright, 0.9f), Px(2));
     }
 
-    // ---- Scrollbars: lit while the mouse wheel scrolls, fading after.
+    // ---- Scrollbars: at rest here; the one scrolled with the wheel lights up on its own (ScrollGlow).
 
-    private static float scrolledAt = -100f;
-
-    private static Vector4 ScrollGrab(Vector4 rest)
-    {
-        if (ImGui.GetIO().MouseWheel != 0)
-            scrolledAt = Fx.Now;
-        if (!Fx.Enabled)
-            return rest;
-        var k = 1 - Fx.Clamp01((Fx.Now - scrolledAt - 0.4f) / 0.6f);
-        return k <= 0 ? rest : Vector4.Lerp(rest, Gold with { W = 0.75f }, k);
-    }
+    private static Vector4 ScrollGrab(Vector4 rest) => rest;
 }

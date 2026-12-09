@@ -84,7 +84,7 @@ public sealed partial class MainWindow
         DrawPullPersonal(pull, compare);
 
         if (Theme.Section(Loc.T("Party"), FontAwesomeIcon.Users, "pull.party"))
-            DrawCombatantTable(pull.Combatants);
+            DrawCombatantTable(pull.Combatants, trash: plugin.History.TrashBefore(pull));
 
         // Pulls recorded before deaths and failed mechanics were tracked have no GCD analysis either: nothing to say for them.
         if (pull.Gcd is not null)
@@ -116,19 +116,21 @@ public sealed partial class MainWindow
             var uptimes = new List<(string, float[], float[])> { (Loc.T("This pull"), pull.UptimeAvailableBySecond, pull.UptimeActiveBySecond) };
             if (compare is { UptimeAvailableBySecond.Length: > 0 })
                 uptimes.Add((Loc.T("Compared"), compare.UptimeAvailableBySecond, compare.UptimeActiveBySecond));
-            DpsGraph.DrawUptime($"##historyuptime{pull.Id}", uptimes, DpsGraph.Height, pull.Gcd?.Gaps, pull.PartyDeaths);
+            DpsGraph.DrawUptime($"##historyuptime{pull.Id}", uptimes, DpsGraph.Height, pull.Gcd?.Gaps, pull.PartyDeaths,
+                               DpsGraph.PhaseMarksOf(pull));
             detailsHeight = ImGui.GetCursorPosY() - top;
             return;
         }
 
         var series = new List<DpsGraph.Series>();
-        graph.AddCurves(series, Loc.T("This pull"), graph.ShowParty ? pull.PartyDamageTimeline : pull.YourDamageTimeline, window);
+        graph.AddCurves(series, Loc.T("This pull"), graph.ShowParty ? pull.PartyDamageTimeline : pull.YourDamageTimeline, window,
+                        graph.ShowParty ? pull.PartyRdpsTimeline : pull.YourRdpsTimeline);
         if (compare is not null)
             graph.AddCurves(series, Loc.T("Compared"), graph.ShowParty ? compare.PartyDamageTimeline : compare.YourDamageTimeline,
-                            window);
+                            window, graph.ShowParty ? compare.PartyRdpsTimeline : compare.YourRdpsTimeline);
 
         var threshold = graph.ShowParty ? config.FindThreshold(pull.TerritoryId, pull.Title)?.EffectiveMinPartyDps : null;
-        DpsGraph.Draw($"##historygraph{pull.Id}", series, DpsGraph.Height, threshold, pull.PartyDeaths);
+        DpsGraph.Draw($"##historygraph{pull.Id}", series, DpsGraph.Height, threshold, pull.PartyDeaths, DpsGraph.PhaseMarksOf(pull));
         detailsHeight = ImGui.GetCursorPosY() - top;
     }
 
@@ -258,9 +260,10 @@ public sealed partial class MainWindow
     }
 
     // A foldable line: its title, then the figures drawn by the caller on the same line.
+    // The whole line is lit when hovered and opens or closes wherever it is clicked.
     private static bool Fold(string title, string id)
     {
-        var open = ImGui.TreeNode($"{title}###{id}");
+        var open = ImGui.TreeNodeEx($"{title}###{id}", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap);
         ImGui.SameLine(0, Theme.Px(8));
         return open;
     }
@@ -391,7 +394,7 @@ public sealed partial class MainWindow
         if (pull.Gcd is { } analysis)
         {
             DrawGcdAnalysis(analysis, showGaps: false);
-            DrawClipTimeline(analysis, pull.DurationSeconds, folded: false);
+            DrawClipTimeline(analysis, pull.DurationSeconds);
         }
 
         ImGui.TreePop();
@@ -722,9 +725,9 @@ public sealed partial class MainWindow
         {
             var p = player.First();
             var lineStart = ImGui.GetCursorPosX();
-            var open = ImGui.TreeNode($"###mit{player.Key}");
+            var open = ImGui.TreeNodeEx($"###mit{player.Key}", ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap);
             ImGui.SameLine(lineStart + ImGui.GetTreeNodeToLabelSpacing()); // after the arrow
-            JobInfo.DrawIcon(p.Job, ImGui.GetTextLineHeight());
+            JobInfo.DrawPlayerIcon(p.Job, ImGui.GetTextLineHeight());
             ImGui.SameLine(0, Theme.Px(4));
             ImGui.TextColored(p.IsYou ? Theme.GoldBright : Theme.Text, Names.Show(p.Player));
             ImGui.SameLine(0, Theme.Px(8));
@@ -828,7 +831,7 @@ public sealed partial class MainWindow
         if (foldable)
         {
             var mine = healers.FirstOrDefault(h => h.IsYou);
-            var open = ImGui.TreeNode(mine is null ? Loc.T("Overheal###overheal") : Loc.F("Overheal ({0:0%})###overheal",mine.Share));
+            var open = ImGui.TreeNodeEx(mine is null ? Loc.T("Overheal###overheal") : Loc.F("Overheal ({0:0%})###overheal",mine.Share), ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap);
             ImGui.SameLine();
             Theme.HelpMarker(Loc.T("Share of each healer's healing (pets and HoTs included) that went over full HP. For information only: pre-healing a raidwide or a HoT running out its time also overheals."));
             if (!open)
@@ -843,7 +846,7 @@ public sealed partial class MainWindow
         {
             if (!foldable)
                 ImGui.SameLine(0, Theme.Px(8));
-            JobInfo.DrawIcon(h.Job, ImGui.GetTextLineHeight());
+            JobInfo.DrawPlayerIcon(h.Job, ImGui.GetTextLineHeight());
             ImGui.SameLine(0, Theme.Px(4));
             ImGui.TextColored(h.IsYou ? Theme.GoldBright : Theme.Text, $"{(h.IsYou ? Loc.T("You") : Names.Show(h.Player))} {h.Share:0%}");
             if (ImGui.IsItemHovered())
@@ -870,7 +873,7 @@ public sealed partial class MainWindow
             return;
         }
 
-        if (swaps.Count == 0 || !ImGui.TreeNode(Loc.F("Tank swaps ({0})###tankswaps",swaps.Count)))
+        if (swaps.Count == 0 || !ImGui.TreeNodeEx(Loc.F("Tank swaps ({0})###tankswaps",swaps.Count), ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap))
             return;
 
         DrawTankSwapTable(swaps);
@@ -978,7 +981,7 @@ public sealed partial class MainWindow
             }
         }
 
-        Theme.HelpMarker(Loc.T("Combo steps used without the step before them (they lose their combo bonus), combos restarted before they were finished, combos whose timer ran out before the next step, and job errors: buffs that ran out unused (Paladin: Goring Blade, Divine Might, Requiescat, Blade of Honor, Atonement, Confiteor; Warrior: Inner Release, Berserk, Primal Rend, Primal Ruination, Nascent Chaos, Wrathful; Dark Knight: Scorn, Delirium; Gunbreaker: Ready to Break, Ready to Reign, and each continuation, also when the next GCD replaces it), offensive actions used without a buff that must stay up (Warrior: Surging Tempest, after the 3 GCDs allowed to put it back at the pull or after downtime; Dark Knight: Darkside, after 1 GCD), and a Paladin Holy Spirit or Holy Circle spending a Requiescat charge from level 80, Paladin Royal Authority replacing an Atonement combo not finished, Dark Knight Delirium combo broken by a basic combo step, Gunbreaker Gnashing Fang combo broken (basic combos, Sonic Break, Double Down) and Reign of Beasts combo broken (basic combos, Gnashing Fang combo, Fated Circle), The Blackest Night running out without breaking, and Salted Earth ending without Salt and Darkness. Ninja: Higi, Ten Chi Jin, Tenri Jindo Ready, Bunshin (with its stacks), Phantom Kamaitachi Ready, Kassatsu, Shadow Walker, Meisui and Raiju Ready running out unused (Raiju Ready also when a melee weaponskill ends it). Reaper: hits on your target without Death's Design (after 1 GCD to put it back), Soul Reaver and Executioner lost (run out or ended by another weaponskill) or brought back down by Blood Stalk, Grim Swathe or an Unveiled action, Immortal Sacrifice, Enshrouded, Oblatio and Perfectio Parata running out, Gibbet or Gallows (Void or Cross Reaping) used while the other one was enhanced, Arcane Circle ending without a stack of Immortal Sacrifice. Dragoon: Draconian Fire lost to another weaponskill or run out, Dragon's Flight, Nastrond Ready, Dive Ready and Starcross Ready running out, Life of the Dragon ending without Stardiver. Melee: True North ending without a positional under it; melee and physical ranged: Second Wind used at full HP. Reaper also: Communio used with more than the last stack of Lemure Shroud, Enshroud ended by spending its stacks without Communio. Monk: Wind's Rumination, Fire's Rumination and Perfect Balance (with its stacks) running out unused, a weaponskill of one form used while another form was up (not under Perfect Balance or Formless Fist). Warrior also: Infuriate used with Nascent Chaos still up. Ninja also: Rabbit Medium, Hyoton, Fuma Shuriken, Raiton or Doton under Kassatsu, Aeolian Edge with no Kazematoi. Monk also: Form Shift under Perfect Balance, a meditation or Form Shift under Riddle of Fire, Form Shift, Fire's Reply or a blitz used with Formless Fist still up, a blitz opening a Nadi already open (after the first 30 s), Celestial Revolution. Dragoon also: Life Surge spent on another weaponskill than Heavens' Thrust or Drakesbane, or running out unused. Reaper also: Enhanced Gibbet, Enhanced Gallows, Enhanced Void Reaping and Enhanced Cross Reaping running out. Samurai: Meikyo Shisui (with its stacks), Ogi Namikiri Ready, Zanshin Ready, Tendo and Tsubame-gaeshi Ready running out, Ikishoten with Ogi Namikiri Ready still up, Meikyo Shisui over itself, a combo starter under Meikyo Shisui. Viper: a finisher's venom lost (run out or replaced by the other finisher), Honed Steel and Honed Reavers lost, the Twinfang and Twinblood venoms and Ready to Reawaken running out. Dancer: the Symmetry and Flow procs, the Fan Dance III and IV procs, Flourishing Starfall, Last Dance Ready, Finishing Move Ready and Dance of the Dawn Ready running out, Devilment outside Technical Finish. Machinist: Reassembled running out, spent on another weaponskill than the tools, or Reassemble used over it; Excavator Ready, Full Metal Machinist and Hypercharged running out. Bard: Hawk's Eye, Barrage, Resonant Arrow Ready, Radiant Encore Ready and Blast Arrow Ready running out, Burst Shot with Hawk's Eye up. Black Mage: Thunderhead, Firestarter and Triplecast (with its stacks) running out, Triplecast over itself. Summoner: Further Ruin and Ruby's Glimmer running out. Red Mage: Verfire Ready, Verstone Ready, Dualcast, Acceleration, Grand Impact Ready, Prefulgence Ready and Thorned Flourish running out, Verthunder with Verfire Ready up (Veraero with Verstone Ready) out of Acceleration, a short spell under Dualcast. Pictomancer: Hyperphantasia and Hammer Time (with their stacks), Rainbow Bright, Starstruck and Subtractive Spectrum running out, Subtractive Palette with Monochrome Tones up, Winged Muse or Fanged Muse with its portrait not used. White Mage: Sacred Sight and Divine Grace running out. Scholar: Impact Imminent running out. Sage: Zoe running out, Rhizomata with the gauge full. Astrologian: Divining running out, Stellar Detonation before Giant Dominance, a draw with Play I or Lord of Crowns not used. Casters and healers: Swiftcast running out unused. Actions the game lets you use without breaking a combo are ignored."));
+        Theme.HelpMarker(Loc.T("Mistakes in your rotation: a combo broken or restarted, a proc or buff left to run out or overwritten, a resource wasted, an action used at the wrong time. Each job has its own checks; hover an action for when it happened and what was expected."));
     }
 
     // The buff for a time without it (its line shows the buff, not the action that puts it up), else the action.
@@ -1032,11 +1035,18 @@ public sealed partial class MainWindow
     };
 
     /// <summary>A foldable strip of the pull with each clip at its time, shown by the icon of the oGCD that caused it.</summary>
-    private static void DrawClipTimeline(GcdAnalysis gcd, double pullSeconds, bool folded = true)
+    private static void DrawClipTimeline(GcdAnalysis gcd, double pullSeconds)
     {
         var clips = gcd.Gaps.Where(g => g.IsClip).ToList();
-        if (clips.Count == 0 || (folded && !ImGui.TreeNode(Loc.F("Clipping timeline ({0})###clipping",clips.Count))))
+        if (clips.Count == 0)
             return;
+
+        // The strip folds; the table of the clips stays shown under it.
+        if (!ImGui.TreeNodeEx(Loc.F("Clipping timeline ({0})###clipping",clips.Count), ImGuiTreeNodeFlags.SpanAvailWidth | ImGuiTreeNodeFlags.AllowItemOverlap))
+        {
+            DrawClipTable(clips);
+            return;
+        }
 
         var marks = clips.Select(g =>
         {
@@ -1047,9 +1057,8 @@ public sealed partial class MainWindow
         }).ToList();
         DrawIconStrip("clipping", marks, [], pullSeconds);
         Theme.Hint(Loc.T("Each icon is the oGCD that landed when your GCD was held by an animation lock."));
+        ImGui.TreePop();
         DrawClipTable(clips);
-        if (folded)
-            ImGui.TreePop();
     }
 
     /// <summary>
@@ -1249,13 +1258,12 @@ public sealed partial class MainWindow
     /// <summary>Every death of the party in time order, with its cause; hover one for the hits taken just before.</summary>
     private static void DrawDeaths(IReadOnlyList<PartyDeath> deaths, IReadOnlyList<MitigationUse> mitigations, IReadOnlyList<DebuffSpan> debuffs)
     {
-        if (!Theme.Section(Loc.T("Deaths"), FontAwesomeIcon.Skull, "deaths"))
+        if (!Theme.Section(Loc.T("Deaths"), FontAwesomeIcon.Skull, "deaths", Loc.T("What killed each party member: the hit that took their last HP, or a guess when there was none (a debuff running out, a fall from the arena). Hover a death for the hits taken just before.\nParty members far from you may be missed.")))
             return;
         if (deaths.Count == 0)
             ImGui.TextColored(Theme.Good, Loc.T("No death."));
         else
             ImGui.TextColored(Theme.Bad, deaths.Count == 1 ? Loc.T("1 death") : Loc.F("{0} deaths",deaths.Count));
-        Theme.HelpMarker(Loc.T("What killed each party member: the hit that took their last HP, or a guess when there was none (a debuff running out, a fall from the arena). Hover a death for the hits taken just before.\nParty members far from you may be missed."));
         if (deaths.Count == 0)
             return;
 
@@ -1281,9 +1289,9 @@ public sealed partial class MainWindow
                 DeathTooltip(d, mitigations, debuffs);
 
             ImGui.TableNextColumn();
+            JobInfo.DrawPlayerIcon(d.Job, ImGui.GetTextLineHeight());
+            ImGui.SameLine(0, Theme.Px(4));
             ImGui.TextColored(d.IsYou ? Theme.GoldBright : Theme.Text, Names.Show(d.Player));
-            ImGui.SameLine();
-            ImGui.TextColored(Theme.TextFaint, d.Job);
             ImGui.TableNextColumn();
             ImGui.TextColored(Theme.Bad, d.CauseText);
             if (DeathDetails(d) is { Length: > 0 } details)
@@ -1400,13 +1408,12 @@ public sealed partial class MainWindow
 
     private static void DrawMistakes(IReadOnlyList<MechanicMistake> mistakes, bool timeline)
     {
-        if (!Theme.Section(Loc.T("Failed mechanics"), FontAwesomeIcon.ExclamationTriangle, "mistakes"))
+        if (!Theme.Section(Loc.T("Failed mechanics"), FontAwesomeIcon.ExclamationTriangle, "mistakes", Loc.T("Penalty debuffs put on party members by enemy actions: Vulnerability Up, Damage Down, Down for the Count. Tankbuster vulnerabilities on tanks can be ignored in Settings > Pulls history.")))
             return;
         if (mistakes.Count == 0)
             ImGui.TextColored(Theme.Good, Loc.T("No failed mechanic."));
         else
             ImGui.TextColored(Theme.Bad, mistakes.Count == 1 ? Loc.T("1 failed mechanic") : Loc.F("{0} failed mechanics",mistakes.Count));
-        Theme.HelpMarker(Loc.T("Penalty debuffs put on party members by enemy actions: Vulnerability Up, Damage Down, Down for the Count. Tankbuster vulnerabilities on tanks can be ignored in Settings > Pulls history."));
         if (mistakes.Count == 0)
             return;
 
@@ -1441,9 +1448,9 @@ public sealed partial class MainWindow
                     if (ImGui.IsItemHovered())
                         Theme.Tooltip(string.Join("\n", p.List.Select(MistakeText)));
                     ImGui.SetCursorPos(start);
+                    JobInfo.DrawPlayerIcon(p.Job, ImGui.GetTextLineHeight());
+                    ImGui.SameLine(0, Theme.Px(4));
                     ImGui.TextColored(p.IsYou ? Theme.GoldBright : Theme.Text, Names.Show(p.Player));
-                    ImGui.SameLine();
-                    ImGui.TextColored(Theme.TextFaint, p.Job);
                     ImGui.TableNextColumn();
                     ImGui.TextColored(Theme.Bad, p.Count.ToString());
                     ImGui.TableNextColumn();
@@ -1535,14 +1542,115 @@ public sealed partial class MainWindow
     /// Player table, sized to its rows: job icon, name over a damage bar in the role's color, then the figures.
     /// </summary>
     // Live: the snapshot shown, for the bars' animations (none in the history).
-    private void DrawCombatantTable(IEnumerable<PullCombatant> combatants, CombatSnapshot? live = null)
+    // Trash: the trash pulls fought before a dungeon boss, for the button showing their own table under it.
+    private void DrawCombatantTable(IEnumerable<PullCombatant> combatants, CombatSnapshot? live = null, List<PullRecord>? trash = null)
     {
         var rows = combatants.ToList();
+        var hasTrash = trash is { Count: > 0 };
+        DrawCombatantRows(rows, live, hasTrash);
+        DrawRoleShares(rows);
+        if (!hasTrash || !showTrash)
+            return;
+
+        ImGui.Dummy(new Vector2(0, Theme.Px(6)));
+        ImGui.TextColored(Theme.GoldBright, Loc.T("Trash mobs"));
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextMuted, Loc.F("{0} pulls, {1}", trash!.Count,
+                                                 NumberFormat.Duration(TimeSpan.FromSeconds(trash.Sum(p => p.DurationSeconds)))));
+        var trashRows = TrashCombatants(trash);
+        using (ImRaii.PushId("trash"))
+            DrawCombatantRows(trashRows, null, false, sortLine: false);
+        DrawRoleShares(trashRows);
+    }
+
+    private bool showTrash;
+
+    // Every player over several pulls: the damage of each pull added up, over their total duration.
+    private static List<PullCombatant> TrashCombatants(List<PullRecord> pulls)
+    {
+        var total = pulls.Sum(p => p.DurationSeconds);
+        if (total <= 0)
+            return [];
+        var rows = pulls.SelectMany(p => p.Combatants.Select(c => (Pull: p, C: c)))
+                        .GroupBy(x => (x.C.Name, x.C.Job))
+                        .Select(g =>
+                        {
+                            double Damage(Func<PullCombatant, double> perSecond) => g.Sum(x => perSecond(x.C) * x.Pull.DurationSeconds);
+                            var damage = Damage(c => c.Dps);
+                            double Weighted(Func<PullCombatant, double> stat) =>
+                                damage > 0 ? g.Sum(x => stat(x.C) * x.C.Dps * x.Pull.DurationSeconds) / damage : 0;
+                            return new PullCombatant
+                            {
+                                Name = g.Key.Name,
+                                Job = g.Key.Job,
+                                Dps = damage / total,
+                                Rdps = g.All(x => x.C.Rdps is not null) ? Damage(c => c.Rdps ?? 0) / total : null,
+                                CritPercent = Weighted(c => c.CritPercent),
+                                DirectHitPercent = Weighted(c => c.DirectHitPercent),
+                                CritDirectHitPercent = g.All(x => x.C.CritDirectHitPercent is not null) ? Weighted(c => c.CritDirectHitPercent ?? 0) : null,
+                                Deaths = g.Sum(x => x.C.Deaths),
+                                IsYou = g.Any(x => x.C.IsYou),
+                            };
+                        })
+                        .ToList();
+        var sum = rows.Sum(r => r.Dps);
+        foreach (var r in rows)
+            r.DamagePercent = sum > 0 ? r.Dps / sum * 100 : 0;
+        return rows;
+    }
+
+    // Under the party table: the share of the party's DPS and rDPS of each role (and of the Limit Break, when it is in the table).
+    private static void DrawRoleShares(List<PullCombatant> rows)
+    {
+        var dpsTotal = rows.Sum(c => c.Dps);
+        var rdpsTotal = rows.Sum(c => c.Rdps ?? 0);
+        if (dpsTotal <= 0)
+            return;
+
+        var parts = new List<(string Label, Vector4 Color, string Text)>();
+        void Part(string label, Vector4 color, IEnumerable<PullCombatant> members)
+        {
+            var list = members.ToList();
+            if (list.Count == 0)
+                return;
+            var text = $"{list.Sum(c => c.Dps) / dpsTotal:0.0%}";
+            if (rdpsTotal > 0)
+                text += $"  ({Loc.T("rDPS")} {list.Sum(c => c.Rdps ?? 0) / rdpsTotal:0.0%})";
+            parts.Add((label, color, text));
+        }
+
+        var withJob = rows.Where(c => c.Job.Length > 0).ToList();
+        Part(Loc.T("Tanks"), Theme.Tank, withJob.Where(c => JobRoles.Of(c.Job) == JobRole.Tank));
+        Part(Loc.T("Healers"), Theme.Healer, withJob.Where(c => JobRoles.Of(c.Job) == JobRole.Healer));
+        Part(Loc.T("DPS"), Theme.Dps, withJob.Where(c => JobRoles.Of(c.Job) == JobRole.Dps));
+        Part(Loc.T("Limit Break"), Theme.TextMuted, rows.Where(c => c.Job.Length == 0 && c.Dps > 0));
+        if (parts.Count == 0)
+            return;
+
+        // Centred under the table.
+        var gap = Theme.Px(14);
+        var inner = Theme.Px(4);
+        var width = parts.Sum(p => ImGui.CalcTextSize(p.Label).X + inner + ImGui.CalcTextSize(p.Text).X) + gap * (parts.Count - 1);
+        var avail = ImGui.GetContentRegionAvail().X;
+        if (avail > width)
+            ImGui.SetCursorPosX(ImGui.GetCursorPosX() + (avail - width) / 2);
+        for (var i = 0; i < parts.Count; i++)
+        {
+            if (i > 0)
+                ImGui.SameLine(0, gap);
+            ImGui.TextColored(parts[i].Color, parts[i].Label);
+            ImGui.SameLine(0, inner);
+            ImGui.TextColored(Theme.TextMuted, parts[i].Text);
+        }
+    }
+
+    private void DrawCombatantRows(List<PullCombatant> rows, CombatSnapshot? live, bool trashButton = false, bool sortLine = true)
+    {
         var showRdps = rows.Any(c => c.Rdps is not null);
 
         // Sorting only matters when there is an rDPS column to sort by.
         var config = plugin.Configuration;
-        if (showRdps)
+        if (showRdps && sortLine)
         {
             ImGui.TextColored(Theme.TextMuted, Loc.T("Sort by"));
             ImGui.SameLine();
@@ -1558,6 +1666,19 @@ public sealed partial class MainWindow
                 config.SortByRdps = true;
                 config.Save();
             }
+        }
+
+        // At the far right of the same line: the trash mobs fought before this dungeon boss.
+        if (trashButton)
+        {
+            var label = Loc.T("Trash mob");
+            var chipWidth = ImGui.CalcTextSize(label).X + Theme.Px(20);
+            if (showRdps && sortLine)
+                ImGui.SameLine();
+            ImGui.SetCursorPosX(Math.Max(ImGui.GetCursorPosX(), ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - chipWidth));
+            if (Theme.Chip(label + "##trash", showTrash))
+                showTrash = !showTrash;
+            Theme.Tooltip(Loc.T("The DPS on the trash mobs fought since the previous boss, in a table of its own under this one."));
         }
 
         var byRdps = showRdps && config.SortByRdps;
@@ -1646,7 +1767,7 @@ public sealed partial class MainWindow
             var sinceDeath = live is not null ? liveBars.SinceDeath(live.StartUtc, c.Name, c.Deaths) : 100f;
             var shake = BarAnimator.Shake(sinceDeath);
             ImGui.SetCursorPosX(ImGui.GetCursorPosX() + shake);
-            JobInfo.DrawIcon(c.Job, iconSize);
+            JobInfo.DrawPlayerIcon(c.Job, iconSize);
             if (live is not null)
                 BarAnimator.DeathOverlay(ImGui.GetWindowDrawList(), start + new Vector2(shake + iconSize / 2, iconSize / 2), start,
                                          start + new Vector2(width, iconSize), sinceDeath);

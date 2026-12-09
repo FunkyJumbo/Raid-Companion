@@ -28,7 +28,10 @@ public sealed class BossTracker
     // Enemies seen targetable during the fight in progress: an invisible actor that is never targetable (often with a
     // huge HP pool, e.g. Perfect Alexander during the first phases of TEA) is not the boss.
     private readonly HashSet<ulong> engaged = [];
+    // Max HP of every enemy engaged in the fight in progress, to tell a boss from a pack of trash mobs.
+    private readonly Dictionary<ulong, uint> engagedHp = new();
     private bool wasInCombat;
+    private ulong bestId;
 
     public BossTracker(IObjectTable objectTable, ICondition condition, IDataManager dataManager)
     {
@@ -56,6 +59,7 @@ public sealed class BossTracker
             LastCastId = 0;
             casting.Clear();
             engaged.Clear();
+            engagedHp.Clear();
         }
 
         wasInCombat = inCombat;
@@ -81,12 +85,15 @@ public sealed class BossTracker
                 engaged.Add(npc.GameObjectId);
             if (!engaged.Contains(npc.GameObjectId))
                 continue;
+            engagedHp[npc.GameObjectId] = npc.MaxHp;
 
             // Prefer enemies actually fighting, then the biggest HP pool.
             if (best is null || Rank(npc).CompareTo(Rank(best)) > 0)
                 best = npc;
         }
 
+        if (best is not null)
+            bestId = best.GameObjectId;
         if (best is not null)
             Current = new BossInfo(best.Name.TextValue, best.NameId, best.CurrentHp, best.MaxHp, best.EntityId, best.BaseId);
     }
@@ -109,6 +116,27 @@ public sealed class BossTracker
         {
             LastCast = name;
             LastCastId = action;
+        }
+    }
+
+    /// <summary>
+    /// Whether the fight in progress (or the last one) looks like a boss: the game has no flag for it, but a boss has
+    /// far more HP than anything else fought with it (its adds), where a pack of trash mobs is a group of equals.
+    /// </summary>
+    public bool LooksLikeBoss
+    {
+        get
+        {
+            if (Current is not { } boss)
+                return false;
+            uint others = 0;
+            foreach (var (id, hp) in engagedHp)
+            {
+                if (id != bestId)
+                    others = Math.Max(others, hp);
+            }
+
+            return boss.MaxHp >= 2.0 * others;
         }
     }
 

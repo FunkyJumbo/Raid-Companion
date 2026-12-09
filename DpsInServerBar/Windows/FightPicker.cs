@@ -42,7 +42,7 @@ public sealed class FightPicker
             ImGui.SetKeyboardFocusHere();
         }
 
-        var pulls = plugin.History.Pulls.GroupBy(p => p.TerritoryId).ToDictionary(g => g.Key, g => g.ToList());
+        var pulls = plugin.History.Shown.GroupBy(p => p.TerritoryId).ToDictionary(g => g.Key, g => g.ToList());
         var width = Theme.Px(440);
 
         ImGui.TextColored(Theme.TextMuted, title);

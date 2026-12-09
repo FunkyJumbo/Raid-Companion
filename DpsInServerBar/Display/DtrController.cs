@@ -54,13 +54,15 @@ public sealed class DtrController : IDisposable
         var snapshot = plugin.Tracker.Latest;
 
         var state = BuildState(source, snapshot);
-        var key = $"{state.Key}|{source.Name}|{source.StatusText}";
+        var permanent = plugin.Configuration.BarPermanentIcon;
+        var jobIcon = permanent ? JobIcon(Plugin.ObjectTable.LocalPlayer?.ClassJob.RowId ?? 0) : BitmapFontIcon.None;
+        var key = $"{state.Key}|{source.Name}|{source.StatusText}|{permanent}|{jobIcon}";
         if (key == lastKey)
             return;
 
         lastKey = key;
-        entry.Shown = state.Visible;
-        entry.Text = state.Text;
+        entry.Shown = state.Visible || permanent;
+        entry.Text = permanent ? WithIcon(jobIcon, state.Visible ? state.Text : null) : state.Text;
         entry.Tooltip = BuildTooltip(source, snapshot);
     }
 
@@ -364,6 +366,36 @@ public sealed class DtrController : IDisposable
         DisplayMetric.Raid => Loc.T("rDPS"),
         _ => Loc.T("DPS"),
     };
+
+    // The permanent icon, before the entry's text (alone when the entry is hidden).
+    // The game's small job icons (the ones of the party list's chat), by ClassJob row; the DPS one when unknown.
+    private static BitmapFontIcon JobIcon(uint classJob) => classJob switch
+    {
+        1 => BitmapFontIcon.Gladiator, 2 => BitmapFontIcon.Pugilist, 3 => BitmapFontIcon.Marauder, 4 => BitmapFontIcon.Lancer,
+        5 => BitmapFontIcon.Archer, 6 => BitmapFontIcon.Conjurer, 7 => BitmapFontIcon.Thaumaturge,
+        8 => BitmapFontIcon.Carpenter, 9 => BitmapFontIcon.Blacksmith, 10 => BitmapFontIcon.Armorer, 11 => BitmapFontIcon.Goldsmith,
+        12 => BitmapFontIcon.Leatherworker, 13 => BitmapFontIcon.Weaver, 14 => BitmapFontIcon.Alchemist, 15 => BitmapFontIcon.Culinarian,
+        16 => BitmapFontIcon.Miner, 17 => BitmapFontIcon.Botanist, 18 => BitmapFontIcon.Fisher,
+        19 => BitmapFontIcon.Paladin, 20 => BitmapFontIcon.Monk, 21 => BitmapFontIcon.Warrior, 22 => BitmapFontIcon.Dragoon,
+        23 => BitmapFontIcon.Bard, 24 => BitmapFontIcon.WhiteMage, 25 => BitmapFontIcon.BlackMage, 26 => BitmapFontIcon.Arcanist,
+        27 => BitmapFontIcon.Summoner, 28 => BitmapFontIcon.Scholar, 29 => BitmapFontIcon.Rogue, 30 => BitmapFontIcon.Ninja,
+        31 => BitmapFontIcon.Machinist, 32 => BitmapFontIcon.DarkKnight, 33 => BitmapFontIcon.Astrologian, 34 => BitmapFontIcon.Samurai,
+        35 => BitmapFontIcon.RedMage, 36 => BitmapFontIcon.BlueMage, 37 => BitmapFontIcon.Gunbreaker, 38 => BitmapFontIcon.Dancer,
+        39 => BitmapFontIcon.Reaper, 40 => BitmapFontIcon.Sage, 41 => BitmapFontIcon.Viper, 42 => BitmapFontIcon.Pictomancer,
+        _ => BitmapFontIcon.DPS,
+    };
+
+    private static SeString WithIcon(BitmapFontIcon iconId, SeString? text)
+    {
+        var builder = new Lumina.Text.SeStringBuilder();
+        builder.AppendIcon((uint)iconId);
+        var icon = builder.ToReadOnlySeString().ToDalamudString();
+        if (text is null || text.Payloads.Count == 0)
+            return icon;
+        icon.Append(new Dalamud.Game.Text.SeStringHandling.Payloads.TextPayload(" "));
+        icon.Append(text);
+        return icon;
+    }
 
     private static SeString Render(IReadOnlyList<Segment> segments, Vector4? color, string separator = " ")
     {
